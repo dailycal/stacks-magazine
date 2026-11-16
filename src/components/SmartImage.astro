@@ -12,9 +12,14 @@ import { withBase } from "../lib/path";
 interface Props {
   src: ImageMetadata | string;
   alt: string;
+  /**
+   * Defaults to "eager" so images are already there when they're scrolled to
+   * (<Image> on its own lazy-loads, which makes them pop in late).
+   */
+  loading?: "eager" | "lazy";
 }
 
-const { src, alt } = Astro.props;
+const { src, alt, loading = "eager" } = Astro.props;
 ---
 
 {
@@ -22,8 +27,8 @@ const { src, alt } = Astro.props;
     // withBase() no-ops on a full external URL and only prefixes a
     // public/-style root path (see its own doc comment), so this is correct
     // for both kinds of string src.
-    <img src={withBase(src)} alt={alt} />
+    <img src={withBase(src)} alt={alt} loading={loading} />
   ) : (
-    <Image src={src} alt={alt} />
+    <Image src={src} alt={alt} loading={loading} />
   )
 }

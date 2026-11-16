@@ -3,7 +3,7 @@
  * Cover art for an issue, or a placeholder if no image available.
  */
 import type { Issue } from "../lib/issues";
-import { resolveIssueCoverImage } from "../lib/issues";
+import { issueCoverPath, resolveIssueCoverImage } from "../lib/issues";
 import SmartImage from "./SmartImage.astro";
 
 interface Props {
@@ -16,7 +16,7 @@ const { issue, dateLabel } = Astro.props;
 const coverImage = resolveIssueCoverImage(issue);
 
 if (!coverImage) {
-	console.warn(`[IssueCoverArt] No cover image found at public${issue.cover}.`);
+	console.warn(`[IssueCoverArt] No cover image found at ${issueCoverPath(issue).slice(1)}.`);
 }
 ---
 

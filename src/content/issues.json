@@ -4,7 +4,13 @@
 		"date": "november-2026",
 		"cover": "../assets/covers/issue-november-2026.jpg",
 		"pdf": "https://media.dailycal.org/stacks-magazine/issues/Stacks_Issue_3_Nov_2026.pdf",
-		"coverAuthor": "Milan Rafaelov"
+		"coverAuthor": "Milan Rafaelov",
+		"printSale": {
+			"paymentLink": "https://buy.stripe.com/3cI8wI3Cn10t5OkchH3AY00",
+			"price": 5,
+			"color": "#fe3778",
+			"expires": "2025-01-01T00:00:00-08:00"
+		}
 	},
 	{
 		"issue": "Issue II",

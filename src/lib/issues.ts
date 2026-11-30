@@ -58,6 +58,23 @@ const issueSchema = z.strictObject({
   pdf: z.union([z.literal(""), z.url(), z.string().regex(/^\/(?!\/)/)]),
   // "" if uncredited.
   coverAuthor: z.string(),
+  // Optional: physical print copies of this issue are for sale.
+  printSale: z
+    .strictObject({
+      // Stripe Payment Link the buyer checks out through.
+      paymentLink: z.url(),
+      // Price in US dollars, e.g. 5.
+      price: z.number().positive(),
+      // The sale's highlight color as "#rrggbb" (the bar's background and the
+      // box's accents), e.g. picked from the cover. The text colors used with
+      // it are derived from it (see printSaleColorStyle()).
+      color: z.string().regex(/^#[0-9a-fA-F]{6}$/, { message: 'expected a hex color like "#fe3778"' }),
+      // When the sale ends, as an ISO 8601 timestamp with its UTC offset so
+      // the time zone is explicit, e.g. "2027-01-01T00:00:00-08:00" for
+      // midnight Pacific time (PST is -08:00, PDT is -07:00).
+      expires: z.iso.datetime({ offset: true }),
+    })
+    .optional(),
 });
 
 export type Issue = z.infer<typeof issueSchema>;
@@ -75,19 +92,100 @@ const issuesSchema = z
     });
   });
 
+export type PrintSale = NonNullable<Issue["printSale"]>;
+
 function loadIssues(): Issue[] {
   const result = issuesSchema.safeParse(issueData);
   if (!result.success) {
     throw new Error(`Invalid src/content/issues.json:\n${z.prettifyError(result.error)}`);
   }
-  // Add base path to pdf paths
-  return result.data.map((issue) => ({
-    ...issue,
-    pdf: issue.pdf ? withBase(issue.pdf) : "",
-  }));
+  const buildTime = Date.now();
+  return result.data.map(({ printSale, ...issue }) => {
+    // A print sale that has already ended by build time is dropped here, so
+    // nothing downstream can render it. (Pages also hide a sale client-side
+    // once it ends after the build; see the print sale expiry script in
+    // PageLayout.astro.)
+    if (printSale && Date.parse(printSale.expires) <= buildTime) {
+      console.warn(
+        `[issues] The print sale for ${issue.issue} (${issue.date}) ended at ` +
+          `${printSale.expires}; leaving it out of the build. Remove its ` +
+          "`printSale` from src/content/issues.json to silence this warning.",
+      );
+      printSale = undefined;
+    }
+    return {
+      ...issue,
+      // Add base path to pdf paths
+      pdf: issue.pdf ? withBase(issue.pdf) : "",
+      ...(printSale && { printSale }),
+    };
+  });
 }
 
 export const issues: Issue[] = loadIssues();
+
+/**
+ * Every issue whose print sale is still running at build time.
+ * @returns The issues with a `printSale`, newest first.
+ */
+export function getPrintSaleIssues(): (Issue & { printSale: PrintSale })[] {
+  return issues
+    .filter((issue): issue is Issue & { printSale: PrintSale } => Boolean(issue.printSale))
+    .sort((a, b) => issueSlugToDate(b.date).getTime() - issueSlugToDate(a.date).getTime());
+}
+
+// sRGB relative luminance of a "#rrggbb" color (WCAG 2 definition).
+function luminance([r, g, b]: number[]): number {
+  const [lr, lg, lb] = [r, g, b].map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
+}
+
+// WCAG contrast ratio between two colors given as [r, g, b].
+function contrast(a: number[], b: number[]): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+const toRgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const toHex = (rgb: number[]) =>
+  "#" + rgb.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
+
+const DARK_TEXT = [17, 17, 17]; // --color-text, #111
+const WHITE = [255, 255, 255];
+
+/**
+ * The CSS custom properties a print sale's promos are styled with, derived
+ * from its `color`: the color itself (--color-print-sale), the text color
+ * that reads best on it, dark or white (--color-print-sale-ink), and a shade
+ * of it dark enough for small text on white at WCAG AA's 4.5:1
+ * (--color-print-sale-deep; the color itself when it already is).
+ * @param sale The print sale.
+ * @returns An inline `style` value setting the three properties.
+ */
+export function printSaleColorStyle(sale: PrintSale): string {
+  const color = toRgb(sale.color);
+  const ink = contrast(color, DARK_TEXT) >= contrast(color, WHITE) ? DARK_TEXT : WHITE;
+  // Darken in whole-percent steps, rounding each step to the color that's
+  // actually emitted, so the 4.5:1 check holds for the hex value itself.
+  let deep = color;
+  for (let percent = 100; percent >= 0 && contrast(deep, WHITE) < 4.5; percent--) {
+    deep = color.map((v) => Math.round((v * percent) / 100));
+  }
+  return `--color-print-sale: ${sale.color}; --color-print-sale-ink: ${toHex(ink)}; --color-print-sale-deep: ${toHex(deep)}`;
+}
+
+/**
+ * Formats a print sale price in US dollars: whole dollars without cents
+ * ("$5"), anything else with them ("$5.50").
+ * @param price The price in dollars.
+ * @returns The formatted price.
+ */
+export function formatPrice(price: number): string {
+  return Number.isInteger(price) ? `$${price}` : `$${price.toFixed(2)}`;
+}
 
 // Content folder for articles that aren't part of any issue. They're served
 // at /articles/<slug> instead of /issues/<issue>/<slug>.

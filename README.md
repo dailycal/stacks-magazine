@@ -122,6 +122,28 @@ Use Chrome or Safari: Firefox ignores some embedded color profiles, which shifts
 
 For the `media.dailycal.org/...` hosting for PDFs, access the R2 bucket from the Cloudflare dashboard.
 
+### Selling print copies
+
+To sell printed copies of an issue, add an optional `printSale` to its `issues.json` entry:
+
+```json
+"printSale": {
+  "paymentLink": "https://buy.stripe.com/...",
+  "price": 5,
+  "color": "#fe3778",
+  "expires": "2027-01-01T00:00:00-08:00"
+}
+```
+
+- `paymentLink`: the Stripe Payment Link buyers check out through.
+- `price`: in US dollars (`5` shows as "$5", `5.5` as "$5.50").
+- `color`: the sale's highlight color as `#rrggbb`, e.g. picked from the cover. It's the bar's background and the order box's accent; the text colors that go with it (dark or white text on it, and a darker shade for small text on white) are worked out from it automatically so they stay readable.
+- `expires`: when the sale ends, as an ISO 8601 timestamp with its UTC offset, so the time zone is explicit. For midnight Pacific time use `-08:00` in winter (PST) or `-07:00` in summer (PDT). E.g. `"2027-01-01T00:00:00-08:00"` ends the sale as Jan. 1, 2027 begins, so Dec. 31 is the last day to buy.
+
+While a sale is running, every page gets a bar above the nav ("Issue III (November 2026) is in print. Order a copy for $5 →"), and the issue's page and `/issues/` get an order box above the article list. The homepage shows the box under its cover too, as long as that cover is the issue on sale. During a sale, a popup with the same box also opens on every page load until the visitor dismisses it (the X, Escape, clicking outside it or following one of its links). The dismissal is remembered per issue in their browser's localStorage, so it won't show again until a newer issue goes on sale. If several issues have a sale running, the bar advertises the newest one.
+
+Once a sale ends it disappears on its own, without a rebuild: a small script in each page's `<head>` hides it before the page paints. A build after it ends leaves it out entirely and prints a warning; remove the `printSale` then to silence it.
+
 The **newest** entry in `issues.json` (by `date`) must correspond to the newest `issue-*` folder that actually has articles in it, the homepage build throws a clear error if they don't match, so a new issue can't accidentally ship without its `issues.json` entry (or vice versa).
 
 ## Adding a cartoon

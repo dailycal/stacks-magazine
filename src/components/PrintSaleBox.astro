@@ -1,0 +1,122 @@
+---
+/**
+ * "Order a copy" box for an issue whose print sale is still running (see
+ * `printSale` in src/content/issues.json): above its table of contents on the
+ * issue pages, under the cover on the homepage, and in the print sale popup
+ * (PageLayout.astro). Renders nothing when the issue has no sale. The print
+ * sale expiry script in PageLayout.astro hides it once the sale ends.
+ */
+import type { Issue } from "../lib/issues";
+import { formatPrice, printSaleColorStyle } from "../lib/issues";
+
+interface Props {
+  issue: Issue;
+}
+
+const { issue } = Astro.props;
+const sale = issue.printSale;
+---
+
+{
+  sale && (
+    <section
+      class="print-sale-box"
+      data-print-sale={issue.date}
+      style={printSaleColorStyle(sale)}
+      aria-label="Order the print edition"
+    >
+      <p class="print-sale-kicker">The Print Edition</p>
+      <h2 class="print-sale-title">Get {issue.issue} on paper</h2>
+      <p class="print-sale-text">
+        Buy a printed copy of this issue and we'll mail it to you.
+      </p>
+      <div class="print-sale-actions">
+        <a class="print-sale-order" href={sale.paymentLink}>
+          Order a copy &middot; {formatPrice(sale.price)}
+        </a>
+        {
+          issue.pdf && (
+            // data-pdf-trigger: opens the same PDF popup as the cover (see
+            // IssueSpread.astro); without JS it just opens the PDF.
+            <a class="print-sale-pdf" href={issue.pdf} target="_blank" rel="noopener" data-pdf-trigger data-pdf={issue.pdf}>
+              Read the free PDF
+            </a>
+          )
+        }
+      </div>
+      <p class="print-sale-fine">Ships by mail within the U.S. Secure checkout by Stripe.</p>
+    </section>
+  )
+}
+
+<style>
+  .print-sale-box {
+    margin: 0 0 2rem;
+    padding: 1.6rem 1.9rem 1.5rem;
+    border: 2px solid var(--color-text);
+    background: var(--color-bg);
+    font-family: var(--font-serif);
+    line-height: 1.5;
+  }
+  .print-sale-kicker {
+    margin: 0 0 0.45rem;
+    font-family: var(--font-folio-2, var(--font-serif));
+    font-size: 0.8rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--color-print-sale-deep);
+  }
+  .print-sale-title {
+    margin: 0 0 0.6rem;
+    font-size: 1.75rem;
+    line-height: 1.2;
+  }
+  .print-sale-text {
+    margin: 0 0 1.25rem;
+    font-size: 1rem;
+  }
+  .print-sale-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.9rem 1.25rem;
+  }
+  .print-sale-order {
+    display: inline-block;
+    padding: 0.8rem 1.5rem;
+    background: #000;
+    color: #fff;
+    font-family: var(--font-folio-2, var(--font-serif));
+    font-size: 1rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-decoration: none;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
+  }
+  .print-sale-order:hover,
+  .print-sale-order:focus-visible {
+    background: var(--color-print-sale);
+    color: var(--color-print-sale-ink);
+  }
+  .print-sale-pdf {
+    color: inherit;
+    font-size: 1rem;
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+  .print-sale-fine {
+    margin: 1.25rem 0 0;
+    font-size: 0.8rem;
+    color: var(--color-subtle);
+  }
+  @media (max-width: 600px) {
+    .print-sale-box {
+      padding: 1.25rem 1.2rem;
+    }
+    .print-sale-title {
+      font-size: 1.45rem;
+    }
+  }
+</style>

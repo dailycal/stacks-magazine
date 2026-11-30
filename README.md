@@ -100,6 +100,19 @@ The page shows the old and new resolution and file size. Switch between Original
 
 Use Chrome or Safari: Firefox ignores some embedded color profiles, which shifts colors slightly. HEIC (iPhone photos) and TIFF files only open in Safari, and raw camera photo formats don't open anywhere (export these to JPEG or PNG first). Do not optimize svg images, they are already optimized.
 
+## Optimizing an issue PDF
+
+The full-magazine PDF from InDesign is made for the printer (300 ppi CMYK images), so it's often 50MB+. To make a copy for reading online:
+
+```bash
+npm run optimize-pdf -- ~/Downloads/STACKS3_FULLMAGAZINE.pdf             # writes STACKS3_FULLMAGAZINE-optimized.pdf next to it
+npm run optimize-pdf -- ~/Downloads/STACKS3_FULLMAGAZINE.pdf issue-3.pdf # or name the output
+```
+
+This needs [Ghostscript](https://www.ghostscript.com/) (`brew install ghostscript` on macOS). It leaves text and other vector art alone, so they stay sharp at any zoom, and only re-encodes the images: anything over 200 ppi is scaled down to 200 ppi, and everything is saved as high-quality JPEG with full-resolution color, converted from CMYK to RGB (screens are RGB anyway, and it makes colors look the same in every PDF viewer). It's also set up so browsers can show the first pages before the whole file downloads. The Issue III PDF went from 54MB to 16MB and looks the same zoomed in on a laptop.
+
+The result isn't for printing: send the printer the original. Upload the optimized PDF to the R2 bucket (see below) and put its URL in the issue's `pdf` in `issues.json`.
+
 ## Adding an issue
 
 1. Add the issue's cover image to `src/assets/covers/` (and [optimize](#optimizing-images) it).

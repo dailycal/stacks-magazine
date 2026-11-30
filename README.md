@@ -109,7 +109,7 @@ npm run optimize-pdf -- ~/Downloads/STACKS3_FULLMAGAZINE.pdf             # write
 npm run optimize-pdf -- ~/Downloads/STACKS3_FULLMAGAZINE.pdf issue-3.pdf # or name the output
 ```
 
-This needs [Ghostscript](https://www.ghostscript.com/) (`brew install ghostscript` on macOS). It leaves text and other vector art alone, so they stay sharp at any zoom, and only re-encodes the images: anything over 200 ppi is scaled down to 200 ppi, and everything is saved as high-quality JPEG with full-resolution color, converted from CMYK to RGB (screens are RGB anyway, and it makes colors look the same in every PDF viewer). It's also set up so browsers can show the first pages before the whole file downloads. The Issue III PDF went from 54MB to 16MB and looks the same zoomed in on a laptop.
+This needs [Ghostscript](https://www.ghostscript.com/) (`brew install ghostscript` on macOS). It leaves text and other vector art alone, so they stay sharp at any zoom, and only re-encodes the images: anything over 200 ppi is scaled down to 200 ppi (600 ppi for black-and-white line art), and everything is saved as high-quality JPEG with full-resolution color, converted from CMYK to RGB (screens are RGB anyway, and it makes colors look the same in every PDF viewer). It's also set up so browsers can show the first pages before the whole file downloads. The Issue III PDF went from 54MB to 16MB and looks the same zoomed in on a laptop.
 
 The result isn't for printing: send the printer the original. Upload the optimized PDF to the R2 bucket (see below) and put its URL in the issue's `pdf` in `issues.json`.
 

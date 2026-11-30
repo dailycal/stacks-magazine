@@ -13,6 +13,11 @@
  * - Images over 200 ppi are downsampled to 200 ppi (bicubic). That keeps
  *   halftone textures and fine detail crisp when zoomed in on a laptop or
  *   phone; 150 ppi visibly softened them.
+ * - 1-bit images (line art, and masks like brush-stroke shapes) over 600 ppi
+ *   are downsampled to 600 ppi. They have no gray levels to smooth their
+ *   edges, so they need more resolution than photos, but past 600 ppi the
+ *   difference doesn't show even at 800% zoom. (Issue II had a 1,699 ppi
+ *   brush-stroke mask that was 24MB of its 39MB on its own.)
  * - Images are re-encoded as JPEG at high quality (QFactor 0.4) with full
  *   resolution color (4:4:4), so colored edges in illustrations stay clean,
  *   matching the image optimizer's settings.
@@ -23,14 +28,21 @@
  *   the file is linearized ("fast web view"), so a browser can show the
  *   first pages before the whole file has downloaded.
  *
+ * Before that, it repairs broken bounding boxes that macOS writes when a PDF
+ * is re-saved from Preview (see fixHugeBoundingBoxes below); otherwise
+ * Ghostscript silently drops those pages' contents.
+ *
  * Don't use the output for printing: send the printer the original.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
 // Highest image resolution kept, in pixels per inch.
 const IMAGE_PPI = 200;
+// Highest resolution kept for 1-bit (black-and-white) images.
+const MONO_IMAGE_PPI = 600;
 // JPEG quantization: lower is higher quality and bigger (0.15 is near
 // lossless, 0.76 is noticeably soft). 0.4 looked identical to 0.25 at 200 ppi.
 const JPEG_QFACTOR = 0.4;
@@ -55,6 +67,35 @@ if (spawnSync("gs", ["--version"]).error) {
   console.error("Ghostscript (`gs`) isn't installed. On macOS: brew install ghostscript");
   process.exit(1);
 }
+
+/**
+ * A PDF re-saved by macOS ("Quartz PDFContext") can wrap a page in a form
+ * whose /BBox is around +-9e307, near the largest possible number. Preview
+ * and Chrome draw it fine, but Ghostscript overflows on it, treats the whole
+ * form as invisible and writes a blank page (Issue I's page 9 vanished this
+ * way). Replace any such box with a huge but sane one, padded with spaces to
+ * the same length so no byte offsets in the file move. Returns the path of a
+ * patched temporary copy, or the input itself if nothing needed fixing.
+ */
+function fixHugeBoundingBoxes(file) {
+  // latin1 maps bytes 1:1 to characters, so binary streams survive the round trip
+  const pdf = readFileSync(file, "latin1");
+  let fixed = 0;
+  const patched = pdf.replace(/\/BBox\s*\[([^\]]*)\]/g, (match, numbers) => {
+    if (!numbers.trim().split(/\s+/).some((n) => Math.abs(Number(n)) > 1e7)) return match;
+    const sane = "/BBox [-1000000 -1000000 1000000 1000000]";
+    if (sane.length > match.length) return match;
+    fixed++;
+    return sane.padEnd(match.length, " ");
+  });
+  if (!fixed) return file;
+  const dir = mkdtempSync(path.join(os.tmpdir(), "optimize-pdf-"));
+  const copy = path.join(dir, "input.pdf");
+  writeFileSync(copy, patched, "latin1");
+  console.log(`Repaired ${fixed} broken bounding box${fixed === 1 ? "" : "es"} (from a macOS re-save).`);
+  return copy;
+}
+const gsInput = fixHugeBoundingBoxes(input);
 
 // Same JPEG settings for color and grayscale images; [1 1 1 1] sampling is
 // 4:4:4 (no chroma subsampling).
@@ -84,8 +125,12 @@ const args = [
   "-dGrayImageDownsampleType=/Bicubic",
   `-dGrayImageResolution=${IMAGE_PPI}`,
   "-dGrayImageDownsampleThreshold=1.0",
-  // 1-bit (line art) images are tiny already, and downsampling makes them jagged
-  "-dDownsampleMonoImages=false",
+  // Downsample 1-bit images above MONO_IMAGE_PPI (Subsample is the only
+  // method Ghostscript has for them)
+  "-dDownsampleMonoImages=true",
+  "-dMonoImageDownsampleType=/Subsample",
+  `-dMonoImageResolution=${MONO_IMAGE_PPI}`,
+  "-dMonoImageDownsampleThreshold=1.0",
   // Always JPEG, with the quality set below (instead of Ghostscript's defaults)
   "-dAutoFilterColorImages=false",
   "-dColorImageFilter=/DCTEncode",
@@ -97,13 +142,14 @@ const args = [
   "-c",
   `<< /ColorImageDict ${jpegDict} /GrayImageDict ${jpegDict} >> setdistillerparams`,
   "-f",
-  input,
+  gsInput,
 ];
 
 const megabytes = (file) => (statSync(file).size / 1e6).toFixed(1);
 console.log(`Optimizing ${input} (${megabytes(input)} MB)...`);
 const started = Date.now();
 const result = spawnSync("gs", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+if (gsInput !== input) rmSync(path.dirname(gsInput), { recursive: true, force: true });
 // Linearizing (FastWebView) makes Ghostscript print its hint tables to
 // stderr ("Page 3 PageLength 987681", "Shared Object group 2, Length 81",
 // "FirstPageEntries 19", ...) plus notes that it can't use object streams

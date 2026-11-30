@@ -33,6 +33,11 @@ const { date, images } = Astro.props;
             type="button"
             class="archive-clip-trigger"
             aria-label="View full size"
+            style={
+              typeof img.src === "string"
+                ? undefined
+                : `--image-width: ${img.src.width}; --image-aspect: ${img.src.width / img.src.height}`
+            }
           >
             <SmartImage src={img.src} alt={img.alt} />
           </button>
@@ -108,6 +113,10 @@ const { date, images } = Astro.props;
   .archive-clip-figure {
     display: contents;
   }
+  /* Clips grow to share the row, but each stops at the smallest of the row's
+     width, its own pixel width (scans aren't upscaled) and the width at which
+     it's 70svh tall, so a tall clip fits on screen. A raw-URL image has no
+     known size, so only its height is capped (on the img below). */
   .archive-clip-trigger {
     padding: 0;
     border: none;
@@ -115,13 +124,19 @@ const { date, images } = Astro.props;
     cursor: pointer;
     display: block;
     flex: 1 1 260px;
-    max-width: 100%;
+    max-width: min(
+      100%,
+      var(--image-width, 100000) * 1px,
+      70svh * var(--image-aspect, 100000)
+    );
   }
   /* :global() since the <img>/<Image> is rendered by SmartImage, a child
      component, so it doesn't carry this component's scope attribute. */
   .archive-clip-trigger :global(img) {
     width: 100%;
     height: auto;
+    max-height: 70svh;
+    object-fit: contain;
     display: block;
     border: 1px solid var(--color-text, #000);
     transition: transform 0.3s ease;

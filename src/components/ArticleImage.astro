@@ -30,9 +30,23 @@ const {
   caption,
   featured = false,
 } = Astro.props;
+
+// A single build-time image's pixel size, so the figure can be sized to fit
+// both the column and the height cap without ever scaling the image up (see
+// .article-image--sized below). A raw-URL string src has no known size.
+const size = !images && src && typeof src !== "string" ? src : undefined;
+const sizeStyle = size
+  ? `--image-width: ${size.width}; --image-aspect: ${size.width / size.height}`
+  : undefined;
 ---
 
-<figure class:list={["article-image", { "article-image--featured": featured }]}>
+<figure
+  class:list={[
+    "article-image",
+    { "article-image--featured": featured, "article-image--sized": size },
+  ]}
+  style={sizeStyle}
+>
   {/* Image, or group of images */}
   {
     images ? (
@@ -51,13 +65,34 @@ const {
 </figure>
 
 <style>
+  /*
+   * Size limits. Pages override these by setting the custom properties on an
+   * ancestor (ArticlePage does for Photo Essays):
+   * --article-image-max-width: widest an inline image gets (the text column).
+   * --article-featured-max-width: widest the featured image gets.
+   * --article-image-max-height: tallest any image gets, so a portrait image
+   *   never runs past the screen.
+   */
   .article-image {
-    max-width: min(80ch, 92vw);
+    --max-width: var(--article-image-max-width, min(80ch, 92vw));
+    --max-height: var(--article-image-max-height, 70svh);
+    max-width: var(--max-width);
     margin: 1.1rem auto;
   }
   .article-image--featured {
-    max-width: min(1200px, 92vw);
+    --max-width: var(--article-featured-max-width, min(1200px, 92vw));
     margin: 0 auto 1.25rem auto;
+  }
+  /* A single image of known size: the figure (and so its caption) is as wide
+     as the image ends up, i.e. the smallest of the column, the image's own
+     pixel width (never upscaled) and the width at which it's --max-height
+     tall. */
+  .article-image--sized {
+    width: min(
+      var(--max-width),
+      var(--image-width) * 1px,
+      var(--max-height) * var(--image-aspect)
+    );
   }
   /* :global() since the <img>/<Image> is rendered by SmartImage, a child
      component, so it doesn't carry this component's scope attribute. */
@@ -68,10 +103,19 @@ const {
     border: 1px solid var(--color-border);
     background: #f9f9f9;
   }
+  /* Grid cells and raw-URL images have no known size, so cap the image
+     itself, centered in its cell/figure, instead. */
+  .article-image:not(.article-image--sized) :global(img) {
+    width: auto;
+    max-width: 100%;
+    max-height: var(--max-height);
+    margin-inline: auto;
+  }
   .article-image-grid {
     display: grid;
     grid-template-columns: repeat(var(--columns), 1fr);
     gap: 1.05rem;
+    align-items: center;
   }
   .article-image figcaption {
     font-size: 0.9rem;

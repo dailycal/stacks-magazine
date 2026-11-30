@@ -25,9 +25,11 @@ export const about: {
   // Staff section
   staff: {
     entries: [
-      { role: "Editor-in-Chief", people: [{ name: "Swasti Singhai" }] },
+      { role: "Editor-in-Chief & President", people: [{ name: "Swasti Singhai" }] },
       { role: "Managing Editor", people: [{ name: "Aarya Mukherjee" }] },
       { role: "Creative Director", people: [{ name: "Hayes Gaboury" }] },
+      { role: "Associate Managing Editor", people: [{ name: "Elise Fisher" }] },
+      { role: "Production Editor", people: [{ name: "Lea Karian" }] },
     ],
   },
   // Editors section
@@ -35,25 +37,22 @@ export const about: {
     heading: "Editors",
     entries: [
       {
-        role: "Magazine Managing Editor",
+        role: "Head Editors",
         people: [{ name: "Sam Grotenstein" }, { name: "Blue Burkett" }],
       },
       {
         role: "Editors",
-        people: [{ name: "Tingri Monahan" }, { name: "Jolie Feld" }],
-      },
-      {
-        role: "Contributing Editors",
-        people: [{ name: "Caleb Silver" }, { name: "Elise Fisher" }],
+        people: [{ name: "Tingri Monahan" }, { name: "Jolie Feld" }, { name: "Caleb Silver" }],
       },
       {
         role: "Night Editors",
         people: [
           { name: "Caroline Hunt" },
-          { name: "Ella Kirshbaum" },
-          { name: "Kelcie Lee" },
-          { name: "Megan Lam" },
-          { name: "Serene Han" },
+          { name: "Gabriela Afable" },
+          { name: "Isabelle Risha" },
+          { name: "Litong Deng" },
+          { name: "Mia Slumskie" },
+          { name: "Micah Tantiratpisan" },
         ],
       },
     ],
@@ -63,14 +62,13 @@ export const about: {
     heading: "Creative",
     entries: [
       {
-        role: "Graphics editor", people: [
-          { name: "Eleanor Robertson" },
+        role: "Graphics editors", people: [
+          { name: "Keira Lee" },
           { name: "Noelle Chang" }
         ]
       },
       {
         role: "Photo editors", people: [
-          { name: "Mina Lavapies" },
           { name: "Ella Reed" },
           { name: "Joe Zheng" }
         ]

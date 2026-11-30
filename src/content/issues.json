@@ -1,5 +1,12 @@
 [
 	{
+		"issue": "Issue III",
+		"date": "november-2026",
+		"cover": "../assets/covers/issue-november-2026.jpg",
+		"pdf": "https://media.dailycal.org/stacks-magazine/issues/Stacks_Issue_3_Nov_2026.pdf",
+		"coverAuthor": "Milan Rafaelov"
+	},
+	{
 		"issue": "Issue II",
 		"date": "april-2026",
 		"cover": "../assets/covers/issue-april-2026.jpg",

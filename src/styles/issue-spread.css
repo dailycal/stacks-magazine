@@ -60,6 +60,11 @@
 	}
 }
 
+/* Print sale box under the cover (homepage) */
+.issue-cover-print-sale {
+	margin-top: 1.5rem;
+}
+
 .issue-cover img {
 	width: 100%;
 	aspect-ratio: 1190 / 1546;

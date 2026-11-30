@@ -67,6 +67,86 @@
 }
 
 /* ========================================= */
+/* PRINT SALE BAR AND POPUP                   */
+/* ========================================= */
+/* Above the nav while a print sale is running (see PageLayout.astro). Its
+   colors (--color-print-sale, --color-print-sale-ink) are set inline from
+   the sale's `color` in issues.json. */
+.print-sale-bar {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	align-items: baseline;
+	column-gap: 1.1rem;
+	row-gap: 0.15rem;
+	padding: 0.6rem 1rem;
+	background: var(--color-print-sale);
+	color: var(--color-print-sale-ink);
+	font-family: var(--font-serif);
+	font-size: 0.95rem;
+	line-height: 1.35;
+	text-align: center;
+}
+.print-sale-bar a {
+	color: inherit;
+	font-weight: bold;
+	text-decoration: underline;
+	text-underline-offset: 0.18em;
+	white-space: nowrap;
+}
+.print-sale-bar a:hover,
+.print-sale-bar a:focus-visible {
+	text-decoration-thickness: 2px;
+}
+@media (max-width: 1023px) {
+	.print-sale-bar {
+		font-size: 0.875rem;
+		padding: 0.5rem 0.75rem;
+	}
+}
+
+/* Print sale popup (see PageLayout.astro): the PrintSaleBox in a <dialog> */
+.print-sale-popup {
+	width: min(560px, calc(100vw - 2rem));
+	max-height: none;
+	padding: 0;
+	border: none;
+	background: transparent;
+	overflow: visible;
+}
+/* The content scrolls inside this when it's taller than the screen (a phone
+   in landscape), rather than the dialog itself, so the X stays in view */
+.print-sale-popup-body {
+	max-height: calc(100svh - 2rem);
+	overflow: auto;
+}
+.print-sale-popup::backdrop {
+	background: rgba(0, 0, 0, 0.55);
+}
+/* The box supplies the look; it just doesn't need its in-page spacing here.
+   ("dialog." so this outranks the box's own scoped styles.) */
+dialog.print-sale-popup .print-sale-box {
+	margin: 0;
+	padding-right: 3rem;
+}
+.print-sale-popup-close {
+	position: absolute;
+	top: 0.4rem;
+	right: 0.6rem;
+	padding: 0.1rem 0.4rem;
+	border: none;
+	background: none;
+	color: var(--color-text);
+	font-size: 2rem;
+	line-height: 1;
+	cursor: pointer;
+}
+.print-sale-popup-close:hover,
+.print-sale-popup-close:focus-visible {
+	color: var(--color-print-sale-deep);
+}
+
+/* ========================================= */
 /* HEADER/NAV (DESKTOP/WEB)                   */
 /* ========================================= */
 .site-header {

@@ -1,8 +1,15 @@
 ---
 import type { ImageMetadata } from "astro";
-import { getMostRecentIssueMeta } from "../lib/issues";
+import {
+  formatIssueDate,
+  formatPrice,
+  getMostRecentIssueMeta,
+  getPrintSaleIssues,
+  printSaleColorStyle,
+} from "../lib/issues";
 import { withBase } from "../lib/path";
 import SEO from "../components/SEO.astro";
+import PrintSaleBox from "../components/PrintSaleBox.astro";
 import "../styles/global.css";
 import "../styles/page-layout.css";
 import footerBooks from "../assets/site/footer-books.png";
@@ -14,6 +21,17 @@ import featuresGif from "../assets/site/animations/features.gif";
 
 // The current issue number, shown in the folio strip.
 const currentIssue = getMostRecentIssueMeta().issue;
+
+// Print sales still running at build time, newest issue first (see
+// `printSale` in src/content/issues.json; ones that had already ended are
+// left out of the build). The newest is advertised in the bar above the nav
+// and the popup, with colors from its `color`.
+const printSales = getPrintSaleIssues();
+const printSaleIssue = printSales[0];
+const printSaleStyle = printSaleIssue && printSaleColorStyle(printSaleIssue.printSale);
+// [issue slug, sale end as an ISO timestamp] for every sale, for the <head>
+// script that hides a sale's promos once it ends after the build.
+const printSaleEnds = printSales.map((issue) => [issue.date, issue.printSale.expires]);
 
 // PageLayout component properties
 interface Props {
@@ -95,6 +113,40 @@ const navLinksRight: NavLink[] = [
     <meta name="generator" content={Astro.generator} />
     <link rel="icon" type="image/png" href={withBase("/favicon.png")} />
     <link rel="icon" href={withBase("/favicon.ico")} />
+    {/*
+      Print sale expiry: hides the promos (bar, popup, PrintSaleBox) of any
+      sale that has ended since the site was built, so they stop showing
+      without a rebuild. Must stay in <head>, ahead of <body>: as an inline
+      script it runs before anything in <body> can paint, so an ended sale's
+      promo never flashes. It hides each ended sale's elements (marked
+      data-print-sale="<issue slug>") with an injected style rule, then
+      removes them once the page is parsed. Only ships while a sale is running.
+    */}
+    {
+      printSaleEnds.length > 0 && (
+        <script is:inline define:vars={{ printSaleEnds }}>
+          (function () {
+            var now = Date.now();
+            var selectors = [];
+            for (var i = 0; i < printSaleEnds.length; i++) {
+              if (now >= Date.parse(printSaleEnds[i][1])) {
+                selectors.push('[data-print-sale="' + printSaleEnds[i][0] + '"]');
+              }
+            }
+            if (selectors.length === 0) return;
+            var selector = selectors.join(",");
+            var style = document.createElement("style");
+            style.textContent = selector + "{display:none!important}";
+            document.head.appendChild(style);
+            document.addEventListener("DOMContentLoaded", function () {
+              document.querySelectorAll(selector).forEach(function (el) {
+                el.remove();
+              });
+            });
+          })();
+        </script>
+      )
+    }
     {
       showIntroSpin && (
         // is:inline: this must run synchronously while <head> is still parsing,
@@ -151,6 +203,115 @@ const navLinksRight: NavLink[] = [
         <div id="intro-spin-overlay" class="intro-spin-overlay" aria-hidden="true">
           <img src={spiralAnim.src} alt="" />
         </div>
+      )
+    }
+
+    {/* Print sale bar: above the nav on every page while a sale is running */}
+    {
+      printSaleIssue && (
+        <div class="print-sale-bar" data-print-sale={printSaleIssue.date} style={printSaleStyle}>
+          <span>
+            {printSaleIssue.issue} ({formatIssueDate(printSaleIssue.date)}) is in print.
+          </span>
+          <a href={printSaleIssue.printSale.paymentLink}>
+            Order a copy for {formatPrice(printSaleIssue.printSale.price)} &rarr;
+          </a>
+        </div>
+      )
+    }
+    {/*
+      Print sale popup: the PrintSaleBox in a modal <dialog>, shown on page
+      load until the visitor dismisses it (the X, Escape, a click outside it,
+      or following one of its links). The dismissal is remembered per issue in
+      localStorage, so a later issue's sale pops up again but this one
+      doesn't; just loading a page, or leaving it with the popup open, doesn't
+      count. Never opens once the sale has ended. The script is inline and
+      inside this condition so it only ships while a sale is running.
+    */}
+    {
+      printSaleIssue && (
+        <>
+          <dialog
+            class="print-sale-popup"
+            data-print-sale={printSaleIssue.date}
+            data-print-sale-expires={printSaleIssue.printSale.expires}
+            style={printSaleStyle}
+            aria-label={`Order ${printSaleIssue.issue} in print`}
+          >
+            <button type="button" class="print-sale-popup-close" aria-label="Close" data-print-sale-popup-close>
+              &times;
+            </button>
+            <div class="print-sale-popup-body">
+              <PrintSaleBox issue={printSaleIssue} />
+            </div>
+          </dialog>
+          <script is:inline>
+            (function () {
+              var popup = document.querySelector("dialog.print-sale-popup");
+              if (!popup) return;
+
+              // Delay before it opens, so it doesn't land on top of the page as
+              // it loads, and after the homepage's first-visit spin intro (~1.6s)
+              // if that's playing (see showIntroSpin above).
+              var DELAY_MS = 800;
+              var INTRO_SPIN_DELAY_MS = 2000;
+
+              var issue = popup.dataset.printSale;
+              var expires = Date.parse(popup.dataset.printSaleExpires);
+              var key = "stacks:printSalePopupSeen:" + issue;
+
+              // Whether this visitor has already dismissed this issue's popup.
+              // Treats unavailable storage (e.g. some private browsing modes) as
+              // dismissed, so the popup can't reappear on every page when a
+              // dismissal can't be remembered.
+              function alreadySeen() {
+                try {
+                  return localStorage.getItem(key) !== null;
+                } catch (e) {
+                  return true;
+                }
+              }
+
+              // Remembers the dismissal. The X, the backdrop and links save it
+              // right away in dismiss(), before a followed link starts leaving
+              // the page; every way of closing, Escape included, also ends in
+              // "close", which covers the rest. (Not "cancel": Chrome skips that
+              // on Escape when the visitor hasn't interacted with the page yet,
+              // as when this opens on load.) Leaving or reloading the page with
+              // the popup open never closes it, so that doesn't count.
+              function markDismissed() {
+                try {
+                  localStorage.setItem(key, new Date().toISOString());
+                } catch (e) {}
+              }
+              function dismiss() {
+                markDismissed();
+                popup.close();
+              }
+
+              popup.querySelector("[data-print-sale-popup-close]").addEventListener("click", dismiss);
+              popup.addEventListener("click", function (event) {
+                // A click on the backdrop lands on the <dialog> itself. Following a
+                // link (to order, or to the PDF, which may open in its own popup)
+                // dismisses it too.
+                if (event.target === popup || event.target.closest("a")) dismiss();
+              });
+              popup.addEventListener("close", markDismissed);
+
+              if (Date.now() >= expires || alreadySeen()) return;
+              var introPlaying =
+                document.getElementById("intro-spin-overlay") &&
+                !document.documentElement.classList.contains("skip-intro-spin");
+
+              setTimeout(function () {
+                // Re-check: the sale may have ended, or it may have been dismissed
+                // in another tab, meanwhile
+                if (!popup.isConnected || Date.now() >= expires || alreadySeen()) return;
+                popup.showModal();
+              }, introPlaying ? INTRO_SPIN_DELAY_MS : DELAY_MS);
+            })();
+          </script>
+        </>
       )
     }
 
@@ -559,6 +720,25 @@ const navLinksRight: NavLink[] = [
 
         let sequenceTimeouts: ReturnType<typeof setTimeout>[] = [];
 
+        // The menu is fixed just below where the sticky header normally
+        // sits, but something above the header (the print sale bar) can push
+        // the header further down until that scrolls away. Keep the menu
+        // under wherever the header actually is: when it opens, and on scroll
+        // or resize while it's open (iOS can still scroll the page, and
+        // rotating reflows the bar).
+        const header = btn.closest<HTMLElement>(".mobile-only");
+        function positionMenu() {
+          menu!.style.top = "";
+          const headerBottom = header?.getBoundingClientRect().bottom ?? 0;
+          const defaultTop = parseFloat(getComputedStyle(menu!).top) || 0;
+          if (headerBottom > defaultTop) menu!.style.top = `${headerBottom}px`;
+        }
+        const repositionIfOpen = () => {
+          if (menu!.classList.contains("open")) positionMenu();
+        };
+        window.addEventListener("scroll", repositionIfOpen, { passive: true });
+        window.addEventListener("resize", repositionIfOpen);
+
         // Open or close the mobile menu dropdown
         function setOpen(isOpen: boolean) {
           if (menu!.classList.contains("open") === isOpen) return;
@@ -575,6 +755,7 @@ const navLinksRight: NavLink[] = [
           );
 
           if (isOpen) {
+            positionMenu();
             document.body.style.overflow = "hidden";
 
             // Sequentially init GIFs for each link

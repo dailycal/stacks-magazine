@@ -5,6 +5,7 @@
 import type { Issue } from "../lib/issues";
 import { formatIssueDate, type TocGroup } from "../lib/issues";
 import IssueCoverArt from "./IssueCoverArt.astro";
+import PrintSaleBox from "./PrintSaleBox.astro";
 
 interface Props {
 	issue: Issue;
@@ -15,6 +16,11 @@ interface Props {
 	// when blank.
 	coverHeading?: string;
 	listHeading?: string;
+	// Where to show the issue's "order a print copy" box, if it has a print
+	// sale running: above the article list (the issue pages, where the list
+	// is this issue's articles) or under the cover (the homepage, whose list
+	// mixes issues). Omit for none.
+	printSale?: "list" | "cover";
 }
 
 const {
@@ -23,6 +29,7 @@ const {
 	coverHref,
 	coverHeading,
 	listHeading,
+	printSale,
 } = Astro.props;
 const dateLabel = formatIssueDate(issue.date);
 const hasPdf = Boolean(issue.pdf);
@@ -60,12 +67,22 @@ const hasPdf = Boolean(issue.pdf);
 					</figcaption>
 				)
 			}
+
+			{/* Print sale box for this cover's issue */}
+			{
+				printSale === "cover" && (
+					<div class="issue-cover-print-sale">
+						<PrintSaleBox issue={issue} />
+					</div>
+				)
+			}
 		</div>
 	</div>
 
 	{/* Table of contents */}
 	<div class="issue-toc">
 		{listHeading && <h2>{listHeading}</h2>}
+		{printSale === "list" && <PrintSaleBox issue={issue} />}
 		<ul>
 			{
 				tableOfContents.map((group) => (
@@ -108,7 +125,7 @@ const hasPdf = Boolean(issue.pdf);
 		const backdrop = root.querySelector<HTMLElement>("[data-pdf-modal-backdrop]");
 		const iframe = root.querySelector<HTMLIFrameElement>("[data-pdf-modal-iframe]");
 		const closeButton = root.querySelector<HTMLElement>("[data-pdf-modal-close]");
-		const triggers = root.querySelectorAll<HTMLButtonElement>(".issue-cover-trigger");
+		const triggers = root.querySelectorAll<HTMLElement>(".issue-cover-trigger, [data-pdf-trigger]");
 		if (!backdrop || !iframe || triggers.length === 0) return;
 
 		// Re-parent to <body> so the backdrop is a top-level sibling of the nav
@@ -144,9 +161,11 @@ const hasPdf = Boolean(issue.pdf);
 		}
 
 		triggers.forEach((trigger) => {
-			trigger.addEventListener("click", () => {
+			trigger.addEventListener("click", (event) => {
 				const pdf = trigger.dataset.pdf;
 				if (!pdf) return;
+				// A [data-pdf-trigger] is a link to the PDF for no-JS visitors
+				event.preventDefault();
 				if (isMobile()) {
 					window.open(pdf, "_blank", "noopener");
 				} else {

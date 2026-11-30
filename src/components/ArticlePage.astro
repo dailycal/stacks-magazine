@@ -67,7 +67,12 @@ const isoDate = publishDate.toISOString().slice(0, 10);
   keywords={keywords}
   contentGroup={section}
 >
-  <article class="article-full">
+  <article
+    class:list={[
+      "article-full",
+      { "article-full--photo-essay": section === "Photo Essays" },
+    ]}
+  >
     {/* Header */}
     <header class="article-header">
       {/* Section */}

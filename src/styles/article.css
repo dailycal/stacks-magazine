@@ -13,6 +13,15 @@
 	}
 }
 
+/* Photo essays: photos as large as possible, i.e. as wide as the article and
+   as tall as fits on screen below the sticky nav with the caption still in
+   view, so a photo never has to be scrolled to be seen whole. (Regular
+   articles keep ArticleImage's defaults: the text column, 70svh.) */
+.article-full--photo-essay {
+	--article-image-max-width: var(--article-width);
+	--article-image-max-height: calc(100svh - var(--header-height, 96px) - 4rem);
+}
+
 .article-header {
 	max-width: var(--article-width);
 	margin: 0 auto 1rem auto;

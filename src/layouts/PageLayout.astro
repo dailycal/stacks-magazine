@@ -219,7 +219,7 @@ const navLinksRight: NavLink[] = [
           <span>
             {printSaleIssue.issue} ({formatIssueDate(printSaleIssue.date)}) is in print.
           </span>
-          <a href={printSaleIssue.printSale.paymentLink}>
+          <a href={printSaleIssue.printSale.paymentLink} target="_blank" rel="noopener">
             Order a copy for {formatPrice(printSaleIssue.printSale.price)} &rarr;
           </a>
         </div>
@@ -227,7 +227,7 @@ const navLinksRight: NavLink[] = [
     }
     {/*
       Print sale popup: the PrintSaleBox in a modal <dialog>, shown on page
-      load until the visitor dismisses it (the X, Escape, a click outside it,
+      load until the visitor dismisses it (the X, "Maybe later", Escape, a click outside it,
       or following one of its links). The dismissal is remembered per issue in
       localStorage, so a later issue's sale pops up again but this one
       doesn't; just loading a page, or leaving it with the popup open, doesn't
@@ -248,7 +248,7 @@ const navLinksRight: NavLink[] = [
               &times;
             </button>
             <div class="print-sale-popup-body">
-              <PrintSaleBox issue={printSaleIssue} />
+              <PrintSaleBox issue={printSaleIssue} maybeLater />
             </div>
           </dialog>
           <script is:inline>
@@ -295,11 +295,13 @@ const navLinksRight: NavLink[] = [
                 popup.close();
               }
 
-              popup.querySelector("[data-print-sale-popup-close]").addEventListener("click", dismiss);
+              // The X and the box's "Maybe later" button
+              popup.querySelectorAll("[data-print-sale-popup-close]").forEach(function (button) {
+                button.addEventListener("click", dismiss);
+              });
               popup.addEventListener("click", function (event) {
                 // A click on the backdrop lands on the <dialog> itself. Following a
-                // link (to order, or to the PDF, which may open in its own popup)
-                // dismisses it too.
+                // link (to order) dismisses it too.
                 if (event.target === popup || event.target.closest("a")) dismiss();
               });
               popup.addEventListener("close", markDismissed);

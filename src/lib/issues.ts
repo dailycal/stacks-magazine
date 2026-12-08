@@ -249,8 +249,15 @@ export function articleHref({ issue, slug }: Pick<ArticleWithSlugs, "issue" | "s
   return withBase(issue ? `/issues/${issue}/${slug}` : `/articles/${slug}`);
 }
 
-function newestFirst(a: ArticleWithSlugs, b: ArticleWithSlugs): number {
-  return b.entry.data.publishDate.getTime() - a.entry.data.publishDate.getTime();
+/**
+ * Sort comparator: newest publishDate first, then alphabetically by title for
+ * articles published the same day (e.g. a whole issue).
+ */
+export function newestFirst(a: ArticleWithSlugs, b: ArticleWithSlugs): number {
+  return (
+    b.entry.data.publishDate.getTime() - a.entry.data.publishDate.getTime() ||
+    a.entry.data.title.localeCompare(b.entry.data.title)
+  );
 }
 
 function toTocArticle(article: ArticleWithSlugs): TocArticle {

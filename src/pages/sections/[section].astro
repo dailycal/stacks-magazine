@@ -3,7 +3,7 @@ import PageLayout from "../../layouts/PageLayout.astro";
 import SmartImage from "../../components/SmartImage.astro";
 import "../../styles/section-page.css";
 import { sections } from "../../config/sections";
-import { articleHref, getAllArticles } from "../../lib/issues";
+import { articleHref, getAllArticles, newestFirst } from "../../lib/issues";
 
 /**
  * Gets the static paths for all sections.
@@ -23,10 +23,7 @@ const { section } = Astro.props;
 const allArticles = await getAllArticles();
 const sectionArticles = allArticles
   .filter((article) => article.entry.data.section === section.name)
-  .sort(
-    (a, b) =>
-      b.entry.data.publishDate.getTime() - a.entry.data.publishDate.getTime(),
-  );
+  .sort(newestFirst);
 ---
 
 <PageLayout

@@ -1,5 +1,6 @@
 /**
- * Old stacks.github.io repo page URLs, mapped to their new pages. Passed to
+ * Old page URLs, mapped to their new pages: the stacks.github.io repo's pages,
+ * and Issue III's articles from when it was filed as November 2026. Passed to
  * Astro's `redirects` config in astro.config.mjs.
  */
 
@@ -52,4 +53,16 @@ export const legacyRedirects: Record<string, string> = {
 	// No-issue articles from before their slugs had to start with the date
 	"/articles/paint": "/articles/2026-09-29-paint/",
 	"/articles/wynd": "/articles/2026-09-29-wynd/",
+	// Issue III, first published as the November 2026 issue
+	"/issues/november-2026/": "/issues/december-2026/",
+	"/issues/november-2026/aquarium/": "/issues/december-2026/aquarium/",
+	"/issues/november-2026/digital-flatlines/": "/issues/december-2026/digital-flatlines/",
+	"/issues/november-2026/flock/": "/issues/december-2026/flock/",
+	"/issues/november-2026/girl/": "/issues/december-2026/girl/",
+	"/issues/november-2026/journals/": "/issues/december-2026/journals/",
+	"/issues/november-2026/larp/": "/issues/december-2026/larp/",
+	"/issues/november-2026/oski/": "/issues/december-2026/oski/",
+	"/issues/november-2026/reboot/": "/issues/december-2026/reboot/",
+	"/issues/november-2026/safe-bears/": "/issues/december-2026/safe-bears/",
+	"/issues/november-2026/stop-data/": "/issues/december-2026/stop-data/",
 };

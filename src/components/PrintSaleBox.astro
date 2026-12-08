@@ -11,9 +11,15 @@ import { formatPrice, printSaleColorStyle } from "../lib/issues";
 
 interface Props {
   issue: Issue;
+  /**
+   * Show a "Maybe later" button in place of the free PDF link. For the print
+   * sale popup, where the button closes the dialog (PageLayout.astro wires up
+   * every [data-print-sale-popup-close] in it).
+   */
+  maybeLater?: boolean;
 }
 
-const { issue } = Astro.props;
+const { issue, maybeLater = false } = Astro.props;
 const sale = issue.printSale;
 ---
 
@@ -31,16 +37,22 @@ const sale = issue.printSale;
         Buy a printed copy of this issue and we'll mail it to you.
       </p>
       <div class="print-sale-actions">
-        <a class="print-sale-order" href={sale.paymentLink}>
+        <a class="print-sale-order" href={sale.paymentLink} target="_blank" rel="noopener">
           Order a copy &middot; {formatPrice(sale.price)}
         </a>
         {
-          issue.pdf && (
-            // data-pdf-trigger: opens the same PDF popup as the cover (see
-            // IssueSpread.astro); without JS it just opens the PDF.
-            <a class="print-sale-pdf" href={issue.pdf} target="_blank" rel="noopener" data-pdf-trigger data-pdf={issue.pdf}>
-              Read the free PDF
-            </a>
+          maybeLater ? (
+            <button type="button" class="print-sale-secondary" data-print-sale-popup-close>
+              Maybe later
+            </button>
+          ) : (
+            issue.pdf && (
+              // data-pdf-trigger: opens the same PDF popup as the cover (see
+              // IssueSpread.astro); without JS it just opens the PDF.
+              <a class="print-sale-secondary" href={issue.pdf} target="_blank" rel="noopener" data-pdf-trigger data-pdf={issue.pdf}>
+                Read the free PDF
+              </a>
+            )
           )
         }
       </div>
@@ -100,7 +112,22 @@ const sale = issue.printSale;
     background: var(--color-print-sale);
     color: var(--color-print-sale-ink);
   }
-  .print-sale-pdf {
+  /* The link-styled secondary action: the free PDF, or "Maybe later". The
+     resets make the button render exactly like the link: buttons don't
+     inherit text styles by default. */
+  .print-sale-secondary {
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: none;
+    appearance: none;
+    cursor: pointer;
+    font: inherit;
+    letter-spacing: inherit;
+    word-spacing: inherit;
+    text-transform: inherit;
+    text-align: inherit;
     color: inherit;
     font-size: 1rem;
     text-decoration: underline;

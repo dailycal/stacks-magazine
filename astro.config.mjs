@@ -3,17 +3,13 @@ import { defineConfig } from 'astro/config';
 
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
-import { legacyRedirects } from './src/config/legacy-redirects';
 
 // https://astro.build/config
 export default defineConfig({
   // Deployed to Cloudflare Workers (static assets; see wrangler.jsonc)
   site: 'https://stacksmagazine.org',
   base: '/',
-  redirects: {
-    // Old stacks.github.io page URLs -> their new pages
-    ...legacyRedirects,
-  },
+  // Redirects from old URLs live in public/_redirects (served by Cloudflare)
   integrations: [
     mdx(),
     sitemap({

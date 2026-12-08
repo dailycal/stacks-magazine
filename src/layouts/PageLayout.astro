@@ -113,6 +113,12 @@ const navLinksRight: NavLink[] = [
     <meta name="generator" content={Astro.generator} />
     <link rel="icon" type="image/png" href={withBase("/favicon.png")} />
     <link rel="icon" href={withBase("/favicon.ico")} />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title="Stacks Magazine"
+      href={new URL(withBase("/rss.xml"), Astro.site).href}
+    />
     {/*
       Print sale expiry: hides the promos (bar, popup, PrintSaleBox) of any
       sale that has ended since the site was built, so they stop showing

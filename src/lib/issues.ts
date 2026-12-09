@@ -269,10 +269,24 @@ function toTocArticle(article: ArticleWithSlugs): TocArticle {
 }
 
 /**
+ * Sort comparator for section names: the order set by `homepageOrder` in
+ * src/config/sections.ts, so sections appear in the same order in every
+ * table of contents. Sections with a negative `homepageOrder` (left off the
+ * homepage) go last.
+ */
+function bySectionOrder(a: string, b: string): number {
+  const order = (name: string) => {
+    const position = sections.find((section) => section.name === name)?.homepageOrder ?? -1;
+    return position < 0 ? Infinity : position;
+  };
+  return order(a) - order(b) || a.localeCompare(b);
+}
+
+/**
  * Groups one issue's articles by section for a table-of-contents listing:
- * newest first within each section, sections ordered by article count (most
- * first) then alphabetically to break ties. Shared by the homepage and the
- * per-issue archive page so both render the same "In This Issue" listing.
+ * newest first within each section, sections in their configured order (see
+ * bySectionOrder). Used by the issues page and each issue's page for their
+ * "In This Issue" listings.
  * @param issue The issue slug (e.g. "april-2026") to filter articles down to.
  * @param articles Every article across all issues (e.g. from getAllArticles()).
  * @returns The issue's articles grouped into TOC sections.
@@ -293,10 +307,7 @@ export function buildTableOfContents(issue: string, articles: ArticleWithSlugs[]
   }
 
   return Array.from(bySection.entries())
-    .sort(([sectionA, articlesA], [sectionB, articlesB]) => {
-      if (articlesA.length !== articlesB.length) return articlesB.length - articlesA.length;
-      return sectionA.localeCompare(sectionB);
-    })
+    .sort(([sectionA], [sectionB]) => bySectionOrder(sectionA, sectionB))
     .map(([category, group]) => ({
       category,
       articles: group.map(toTocArticle),
@@ -316,7 +327,7 @@ const HOMEPAGE_ARTICLES_PER_SECTION = 3;
 export function buildHomepageTableOfContents(articles: ArticleWithSlugs[]): TocGroup[] {
   return sections
     .filter((section) => section.homepageOrder >= 0)
-    .sort((a, b) => a.homepageOrder - b.homepageOrder)
+    .sort((a, b) => bySectionOrder(a.name, b.name))
     .map((section) => ({
       category: section.name,
       articles: articles

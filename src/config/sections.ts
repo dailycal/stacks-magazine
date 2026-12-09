@@ -6,8 +6,9 @@ export interface Section {
   name: string;
   slug: string;
   description: string;
-  // Position of this section in the homepage's "Latest" article list
-  // (ascending). Use -1 to leave the section off the homepage.
+  // Position of this section (ascending) in every table of contents: the
+  // homepage's "Latest" article list and each issue's listing. Use -1 to
+  // leave the section off the homepage.
   homepageOrder: number;
   // Set when the section has its own pages under /sections/<slug>, so the
   // generic section page (src/pages/sections/[section].astro) skips it.

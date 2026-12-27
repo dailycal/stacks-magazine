@@ -1,6 +1,10 @@
-# Permanent (301) redirects from old URLs to their current pages, applied
-# by Cloudflare before it serves any file (see wrangler.jsonc). Copied to
-# dist/_redirects by the build. Format: <old path> <new path> 301
+# Redirects from old URLs to their current pages, applied by Cloudflare
+# before it serves any file (see wrangler.jsonc). Copied to dist/_redirects
+# by the build. Format: <old path> <new path> <301, or 302 if temporary>
+#
+# The CMS (cms/) edits this file too. It shows each comment as the title of
+# the redirects right below it, up to the next blank line. Keep redirects
+# with a * or :placeholder at the end: Cloudflare uses the first that matches.
 
 # Site pages
 /masthead.html /about/ 301

@@ -1,5 +1,6 @@
 // Masthead data for the about page's right-hand column (src/pages/about.astro):
-// staff, editors, creative, and credits listings.
+// staff, editors, creative, and credits listings. The CMS (cms/) edits this
+// file too, so keep `masthead` plain data; it leaves the comments in place.
 
 export interface MastheadPerson {
   name: string;
@@ -16,7 +17,7 @@ export interface MastheadSection {
   entries: MastheadEntry[];
 }
 
-export const about: {
+export const masthead: {
   staff: MastheadSection;
   editors: MastheadSection;
   creative: MastheadSection;

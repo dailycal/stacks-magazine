@@ -1,0 +1,18 @@
+// Cloudflare Workers config for the CMS, a separate Worker from the site
+// (../wrangler.jsonc). Static assets only: dist/ is the built single-page app,
+// and there's no server code. The whole hostname is behind Cloudflare Access
+// (see README.md).
+{
+  "name": "stacks-cms",
+  "compatibility_date": "2026-11-04",
+  "assets": {
+    "directory": "./dist",
+    // Every route (/articles, /issues/april-2026, ...) is the app's index.html.
+    "not_found_handling": "single-page-application"
+  },
+  "routes": [{ "pattern": "cms.stacksmagazine.org", "custom_domain": true }],
+  // Only reachable at cms.stacksmagazine.org, where Cloudflare Access applies:
+  // no *.workers.dev address or preview URLs that would skip it.
+  "workers_dev": false,
+  "preview_urls": false
+}

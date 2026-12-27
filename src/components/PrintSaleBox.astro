@@ -7,7 +7,7 @@
  * sale expiry script in PageLayout.astro hides it once the sale ends.
  */
 import type { Issue } from "../lib/issues";
-import { formatPrice, printSaleColorStyle } from "../lib/issues";
+import { formatPrice, printSaleColorStyle, readerHref } from "../lib/issues";
 
 interface Props {
   issue: Issue;
@@ -47,9 +47,7 @@ const sale = issue.printSale;
             </button>
           ) : (
             issue.pdf && (
-              // data-pdf-trigger: opens the same PDF popup as the cover (see
-              // IssueSpread.astro); without JS it just opens the PDF.
-              <a class="print-sale-secondary" href={issue.pdf} target="_blank" rel="noopener" data-pdf-trigger data-pdf={issue.pdf}>
+              <a class="print-sale-secondary" href={readerHref(issue)}>
                 Read the free PDF
               </a>
             )

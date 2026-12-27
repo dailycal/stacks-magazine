@@ -1,0 +1,130 @@
+---
+/**
+ * Reads an issue's PDF as a magazine with turning pages. The markup here is
+ * the toolbar and an empty stage; src/scripts/reader.ts draws the pages.
+ * ?page=<number> opens it at that page. /reader itself redirects to /issues
+ * (public/_redirects).
+ */
+import { getImage } from "astro:assets";
+import PageLayout from "../../layouts/PageLayout.astro";
+import "../../styles/reader.css";
+import {
+	formatIssueDate,
+	formatPrice,
+	issues,
+	printSaleColorStyle,
+	resolveIssueCoverImage,
+} from "../../lib/issues";
+import { withBase } from "../../lib/path";
+
+export function getStaticPaths() {
+	return issues
+		.filter((issue) => issue.pdf)
+		.map((issue) => ({ params: { issue: issue.date }, props: { issue } }));
+}
+
+const { issue } = Astro.props;
+const dateLabel = formatIssueDate(issue.date);
+const { pdf } = issue;
+const sale = issue.printSale;
+const cover = resolveIssueCoverImage(issue);
+const coverSrc = cover && (await getImage({ src: cover })).src;
+---
+
+<PageLayout
+	title={`Read ${issue.issue}, ${dateLabel} — Stacks Magazine`}
+	description={`Read the print edition of ${issue.issue}, ${dateLabel}, page by page.`}
+	image={cover}
+	imageAlt={`${issue.issue}, ${dateLabel} cover`}
+>
+	<section
+		class="reader"
+		data-reader
+		data-pdf={pdf}
+		data-cover={coverSrc}
+		data-pdfjs={withBase("/pdfjs")}
+		aria-label={`${issue.issue}, ${dateLabel}`}
+	>
+		<div class="reader-toolbar">
+			<div class="reader-tools reader-tools-start">
+				<a class="reader-tool" href={withBase(`/issues/${issue.date}`)}>View Issue</a>
+				<h1 class="reader-title">{issue.issue} &bull; {dateLabel}</h1>
+			</div>
+
+			<form class="reader-tools reader-pager" data-reader-pager>
+				<button type="button" class="reader-tool reader-icon" data-reader-previous aria-label="Previous page" title="Previous page" disabled>
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+				</button>
+				<label>
+					<span class="visually-hidden">Go to page</span>
+					<input type="text" inputmode="numeric" autocomplete="off" data-reader-input disabled />
+				</label>
+				<span class="reader-count">of <span data-reader-count>&ndash;</span></span>
+				<button type="button" class="reader-tool reader-icon" data-reader-next aria-label="Next page" title="Next page" disabled>
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+				</button>
+			</form>
+
+			<div class="reader-tools reader-tools-end">
+				<button type="button" class="reader-tool reader-icon" data-reader-zoom-out aria-label="Zoom out" title="Zoom out" disabled>
+					<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21M7.5 10.5h6" /></svg>
+				</button>
+				<button type="button" class="reader-tool reader-icon" data-reader-zoom-in aria-label="Zoom in" title="Zoom in" disabled>
+					<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21M7.5 10.5h6M10.5 7.5v6" /></svg>
+				</button>
+				{/* reader.ts makes these print and save the PDF; without JS they open it */}
+				<a class="reader-tool reader-icon" href={pdf} target="_blank" rel="noopener" data-reader-print aria-label="Print" title="Print">
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7z" /></svg>
+				</a>
+				<a class="reader-tool reader-icon" href={pdf} target="_blank" rel="noopener" data-reader-download={`Stacks Magazine - ${issue.issue} (${dateLabel}).pdf`} aria-label="Download PDF" title="Download PDF">
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10.5l5 5 5-5M4 20h16" /></svg>
+				</a>
+				{
+					sale && (
+						<a
+							class="reader-tool reader-buy"
+							href={sale.paymentLink}
+							target="_blank"
+							rel="noopener"
+							data-print-sale={issue.date}
+							style={printSaleColorStyle(sale)}
+						>
+							Buy a physical copy &middot; {formatPrice(sale.price)}
+						</a>
+					)
+				}
+			</div>
+		</div>
+
+		<div class="reader-stage" data-reader-stage tabindex="-1">
+			{/* The magazine; reader.ts adds the turning page to it */}
+			<div class="reader-book" data-reader-book hidden>
+				<div class="reader-page" data-reader-left></div>
+				<div class="reader-page" data-reader-right></div>
+			</div>
+
+			{/* Shown until the first page is drawn */}
+			<div class="reader-loading" data-reader-loading>
+				{coverSrc && <img src={coverSrc} alt="" />}
+				<p data-reader-status role="status">Loading {issue.issue}&hellip;</p>
+			</div>
+			<noscript>
+				<p class="reader-noscript">
+					Turning pages needs JavaScript. You can still <a href={pdf}>open the PDF</a>.
+				</p>
+			</noscript>
+		</div>
+
+		<button type="button" class="reader-arrow reader-arrow-previous" data-reader-previous aria-label="Previous page" disabled>
+			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+		</button>
+		<button type="button" class="reader-arrow reader-arrow-next" data-reader-next aria-label="Next page" disabled>
+			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+		</button>
+		<p class="visually-hidden" data-reader-live aria-live="polite"></p>
+	</section>
+</PageLayout>
+
+<script>
+	import "../../scripts/reader";
+</script>

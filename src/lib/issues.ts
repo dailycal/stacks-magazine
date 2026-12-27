@@ -125,6 +125,14 @@ function loadIssues(): Issue[] {
 export const issues: Issue[] = loadIssues();
 
 /**
+ * The page that shows an issue's PDF (src/pages/reader/).
+ * @param issue An issue with a `pdf`.
+ */
+export function readerHref(issue: Issue): string {
+  return withBase(`/reader/${issue.date}`);
+}
+
+/**
  * Every issue whose print sale is still running at build time.
  * @returns The issues with a `printSale`, newest first.
  */

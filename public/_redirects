@@ -10,6 +10,10 @@
 /masthead.html /about/ 301
 /issues.html /issues/ 301
 
+# The reader needs an issue (/reader/december-2026/)
+/reader /issues/ 302
+/reader/ /issues/ 302
+
 # Sections. Off the Record and Notes were renamed; their articles are now in
 # Essays and Features respectively.
 /section-headlines.html /sections/headlines/ 301

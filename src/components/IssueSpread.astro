@@ -3,7 +3,7 @@
  * Full spread of an issue with cover art and a table of contents.
  */
 import type { Issue } from "../lib/issues";
-import { formatIssueDate, type TocGroup } from "../lib/issues";
+import { formatIssueDate, readerHref, type TocGroup } from "../lib/issues";
 import IssueCoverArt from "./IssueCoverArt.astro";
 import PrintSaleBox from "./PrintSaleBox.astro";
 
@@ -32,7 +32,6 @@ const {
 	printSale,
 } = Astro.props;
 const dateLabel = formatIssueDate(issue.date);
-const hasPdf = Boolean(issue.pdf);
 ---
 
 <div class="issue-content">
@@ -42,15 +41,15 @@ const hasPdf = Boolean(issue.pdf);
 			{/* Cover heading */}
 			{coverHeading && <h2>{coverHeading}</h2>}
 
-			{/* Cover links to a PDF trigger, a fallback href, or nothing */}
+			{/* Cover links to the reader, a fallback href, or nothing */}
 			{
-				hasPdf ? (
-					<button type="button" class="issue-cover-trigger" data-pdf={issue.pdf}>
+				issue.pdf ? (
+					<a class="issue-cover-trigger" href={readerHref(issue)}>
 						<IssueCoverArt issue={issue} dateLabel={dateLabel} />
 						<span class="issue-cover-pdf-hint" aria-hidden="true">
-							Click to Open PDF
+							Click to Read
 						</span>
-					</button>
+					</a>
 				) : coverHref ? (
 					<a href={coverHref}>
 						<IssueCoverArt issue={issue} dateLabel={dateLabel} />
@@ -105,86 +104,3 @@ const hasPdf = Boolean(issue.pdf);
 		</ul>
 	</div>
 </div>
-
-{/* PDF modal, opened by clicking the cover when the issue has a PDF */}
-{
-	hasPdf && (
-		<div class="pdf-modal-backdrop" data-pdf-modal-backdrop hidden>
-			<div class="pdf-modal-frame" role="dialog" aria-modal="true" aria-label="Issue PDF">
-				<button type="button" class="pdf-modal-close" data-pdf-modal-close aria-label="Close PDF">
-					&times;
-				</button>
-				<iframe class="pdf-modal-iframe" data-pdf-modal-iframe title="Issue PDF" loading="lazy" />
-			</div>
-		</div>
-	)
-}
-
-<script>
-	function initPdfModal(root: ParentNode) {
-		const backdrop = root.querySelector<HTMLElement>("[data-pdf-modal-backdrop]");
-		const iframe = root.querySelector<HTMLIFrameElement>("[data-pdf-modal-iframe]");
-		const closeButton = root.querySelector<HTMLElement>("[data-pdf-modal-close]");
-		const triggers = root.querySelectorAll<HTMLElement>(".issue-cover-trigger, [data-pdf-trigger]");
-		if (!backdrop || !iframe || triggers.length === 0) return;
-
-		// Re-parent to <body> so the backdrop is a top-level sibling of the nav
-		document.body.appendChild(backdrop);
-
-		const isMobile = () => window.matchMedia("(max-width: 1023px)").matches;
-
-    // Get the current bottom edge of the sticky nav so the backdrop's position
-    // lines up exactly with it.
-		function positionBackdrop() {
-			const header = document.querySelector<HTMLElement>(".site-header");
-			const top = header ? Math.round(header.getBoundingClientRect().bottom) : 0;
-			backdrop!.style.top = `${Math.max(top, 0)}px`;
-		}
-
-		function open(pdfUrl: string) {
-			positionBackdrop();
-			iframe!.src = pdfUrl;
-			backdrop!.hidden = false;
-			// Lock scroll on <html> (the actual scrolling element here), not
-			// <body>: giving <body> its own `overflow` makes it a scroll
-			// container in its own right, which hijacks the sticky header's
-			// containing block from the viewport to <body> — since <body>
-			// itself never scrolls internally, the header then renders at its
-			// static offset instead of staying pinned to the viewport.
-			document.documentElement.style.overflow = "hidden";
-		}
-
-		function close() {
-			backdrop!.hidden = true;
-			iframe!.src = "";
-			document.documentElement.style.overflow = "";
-		}
-
-		triggers.forEach((trigger) => {
-			trigger.addEventListener("click", (event) => {
-				const pdf = trigger.dataset.pdf;
-				if (!pdf) return;
-				// A [data-pdf-trigger] is a link to the PDF for no-JS visitors
-				event.preventDefault();
-				if (isMobile()) {
-					window.open(pdf, "_blank", "noopener");
-				} else {
-					open(pdf);
-				}
-			});
-		});
-
-		closeButton?.addEventListener("click", close);
-		backdrop.addEventListener("click", (event) => {
-			if (event.target === backdrop) close();
-		});
-		document.addEventListener("keydown", (event) => {
-			if (event.key === "Escape" && !backdrop!.hidden) close();
-		});
-		window.addEventListener("resize", () => {
-			if (!backdrop!.hidden) positionBackdrop();
-		});
-	}
-
-	initPdfModal(document);
-</script>

@@ -135,11 +135,32 @@ The result isn't for printing: send the printer the original. Upload the optimiz
    - `issue`: display label, e.g. "Issue III"
    - `date`: must match a `src/content/issue-may-2026` folder
    - `cover`: path to the image in `src/assets/covers/`, relative to `issues.json` (e.g. `"../assets/covers/issue-may-2026.jpg"`)
-   - `pdf`: print PDF URL, or `""` if digital issue
+   - `pdf`: print PDF URL, or `""` if digital issue. An issue with one gets a [reader page](#the-reader).
    - `coverAuthor`: or `""` if unknown
 3. Add the `src/content/issue-may-2026/` folder and its articles (see [Adding an article](#adding-an-article)).
 
 For the `media.dailycal.org/...` hosting for PDFs, access the R2 bucket from the Cloudflare dashboard.
+
+### The reader
+
+Every issue with a `pdf` can be read page by page at `/reader/<month>-<year>`, which its cover links to. `?page=12` opens it at page 12, and the address keeps up as pages are turned, so it can be copied to share a page. The page is [`src/pages/reader/[issue].astro`](src/pages/reader/[issue].astro), and [`src/scripts/reader.ts`](src/scripts/reader.ts) draws the PDF with [pdf.js](https://mozilla.github.io/pdf.js/).
+
+- Page numbers match the printed ones: page 1 is the front cover and even pages are on the left. PDFs exported as two-page spreads are split into pages. If the first PDF page is a spread, the cover isn't in the file, so the issue's `cover` image is shown as page 1.
+- Pages are 8.5 x 11 in. Printing bleed around that is cropped, so pictures line up across two pages.
+- The PDF is read straight from where it's hosted, which browsers only allow if the host says so. For `media.dailycal.org` that's a CORS policy on the R2 bucket (Cloudflare dashboard → R2 → the bucket → **Settings** → **CORS Policy**), which has to include:
+  ```json
+  [
+    {
+      "AllowedOrigins": ["https://stacksmagazine.org", "https://www.stacksmagazine.org", "http://localhost:4321"],
+      "AllowedMethods": ["GET", "HEAD"],
+      "AllowedHeaders": ["Range"],
+      "ExposeHeaders": ["Accept-Ranges", "Content-Length", "Content-Range"],
+      "MaxAgeSeconds": 86400
+    }
+  ]
+  ```
+  Without it the reader says it couldn't load the issue and links to the PDF. (`localhost:4321` is for `npm run dev`.) Cached copies keep the headers they were saved with, so after changing the policy, purge the `media.dailycal.org` hostname from `dailycal.org`'s cache. The reader adds `?reader` to the PDF's URL so it never gets a copy that was cached for an ordinary link.
+- `media.dailycal.org` also blocks an address that makes more than about 25 requests in 10 seconds, so the reader loads the PDF in a few large parts (`CHUNK_SIZE`).
 
 ### Selling print copies
 

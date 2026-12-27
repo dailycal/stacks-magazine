@@ -19,6 +19,7 @@
     "@jsquash/jpeg": "^1.6.0",
     "@jsquash/resize": "^2.1.1",
     "astro": "^7.2.4",
+    "pdfjs-dist": "^6.5.438",
     "sharp": "^0.35.4"
   },
   "allowScripts": {

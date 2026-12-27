@@ -21,7 +21,7 @@ import {
   updateNavigation,
   withGif,
 } from "../repo/navigation";
-import { articleUrl, cartoonUrl, issueUrl, localUrl, pageUrls } from "../repo/pages";
+import { articleUrl, cartoonUrl, issueUrl, localUrl, pageUrls, readerUrl } from "../repo/pages";
 import {
   isRaw,
   movePage,
@@ -481,6 +481,13 @@ export async function saveIssue(ws: Workspace, draft: IssueDraft) {
         published: published && issueUrl(published),
         folder: true,
       });
+      if (pdf) {
+        redirectMovedPage(tx, {
+          from: oldDate && previous?.pdf ? readerUrl(oldDate) : null,
+          to: readerUrl(draft.date),
+          published: published && previous?.pdf ? readerUrl(published) : null,
+        });
+      }
     }
     tx.record({ kind: "issue", id, action: previous ? "edited" : "added", slug: draft.date, path: draft.date });
   });

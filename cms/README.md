@@ -28,7 +28,7 @@ Before pushing, the CMS runs the same content checks as the site's build (`src/r
 Each editor creates their own GitHub personal access token that can write to `dailycal/stacks-magazine`, and pastes it into the CMS. The sign-in screen links to GitHub's token form with most fields filled in.
 
 - **Fine-grained token (recommended):** resource owner `dailycal`, **Only select repositories** → `stacks-magazine`, **Contents: Read and write**. Metadata (read) is added automatically. Nothing else is needed. If the dailycal org requires approval for fine-grained tokens, an org owner has to approve it, and until then it can only read.
-- **Classic token with the `public_repo` scope:** for editors who are outside collaborators on the repo rather than dailycal members. GitHub doesn't let outside collaborators use fine-grained tokens for org repos.
+- **[Classic token](https://github.com/settings/tokens/new?description=Stacks+CMS&scopes=public_repo) with the `public_repo` scope:** for editors who are outside collaborators on the repo rather than dailycal members, so `dailycal` isn't listed as a resource owner. GitHub doesn't let outside collaborators use fine-grained tokens for org repos. The sign-in screen doesn't mention this option, but accepts these tokens.
 
 Each editor also needs write access to the repo on GitHub, as a collaborator or through a team. The CMS checks this when they sign in and explains what's missing.
 
@@ -36,19 +36,38 @@ The token is kept in the browser's `localStorage` and only ever sent to `api.git
 
 ## Deploying
 
-Pushes to `main` deploy through **Cloudflare Workers Builds**, the same way the site does, but from a second Worker. This is set up once in the Cloudflare dashboard:
+Pushes to `main` deploy through **Cloudflare Workers Builds**, the same way the site does, but from a second Worker. This is set up once, in the Cloudflare account that has `stacksmagazine.org`. [`wrangler.jsonc`](wrangler.jsonc) already sets the Worker's name and its custom domain, and turns off its `*.workers.dev` address and preview URLs, so the CMS can only be reached through the domain Access protects.
 
-1. **Workers & Pages → Create → Import a repository** → `dailycal/stacks-magazine`, then set:
-   - **Project name:** `stacks-cms`
-   - **Root directory:** `cms`
-   - **Build command:** `npm run build`
-   - **Deploy command:** `npx wrangler deploy`
-   - **Build watch paths → include:** `cms/*`, `src/styles/*`, `src/components/*`, `src/assets/fonts/*`. The CMS's build pulls in the site's article styles and fonts (see [Matching the site](#matching-the-site)), so it rebuilds when those change, but not on every content push.
-2. In the **site's** Worker (`stacks-magazine`), add `cms/*` to its build watch paths' **exclude** list, so CMS-only changes don't redeploy the site.
-3. [`wrangler.jsonc`](wrangler.jsonc) attaches the custom domain `cms.stacksmagazine.org` on deploy. It also turns off the `*.workers.dev` address and preview URLs, so the CMS can only be reached through the domain Access protects.
-4. **Zero Trust → Access → Applications → Add an application → Self-hosted:**
-   - **Domain:** `cms.stacksmagazine.org`, the whole hostname.
-   - **Policy:** Allow, with an include rule of emails ending in `@dailycal.org`.
+`cms/` has to be on `main` first, since that's the branch the Worker builds.
+
+**1. Protect the domain.** Do this before the first deploy, so the CMS is never public. In **Zero Trust → Access → Applications → Add an application → Self-hosted**, set:
+- **Domain:** `cms.stacksmagazine.org`, the whole hostname, with no path.
+- **Policy:** Allow, with an *Include* rule of *Emails ending in* `@dailycal.org`.
+- **Login method:** one that editors can use, such as One-time PIN, which emails them a code. Newer Zero Trust accounts only have Cloudflare login until another is added. Don't add One-time PIN as an *Include* rule in the policy: that lets in anyone who uses it.
+
+**2. Create the Worker.** In **Workers & Pages → Create → Import a repository**, choose `dailycal/stacks-magazine`, then set:
+
+| Setting | Value |
+|---|---|
+| Project name | `stacks-cms` (has to match `wrangler.jsonc`) |
+| Production branch | `main` |
+| Root directory | `cms` |
+| Build command | `npm run build` |
+| Deploy command | `npx wrangler deploy` |
+| Builds for non-production branches | Off |
+| Build watch paths, include | `cms/*`, `src/styles/*`, `src/components/*`, `src/assets/fonts/*` |
+
+- The watch paths are there because the CMS's build pulls in the site's article styles and fonts (see [Matching the site](#matching-the-site)). It rebuilds when those change, but not on every content push.
+- Don't set any `VITE_GITHUB_*` variables. Without them, the CMS uses `dailycal/stacks-magazine` and `main`.
+- The first deploy creates the DNS record for `cms.stacksmagazine.org`.
+
+**3. Keep CMS changes from redeploying the site.** In the site's Worker (`stacks-magazine`), under **Settings → Build → Build watch paths**, add `cms/*` to the **exclude** list.
+
+**4. Check it.**
+- Open cms.stacksmagazine.org in a private window. Cloudflare's login should appear before anything from the CMS does.
+- Sign in, paste a GitHub token and push a small edit. It should show up on `main` as a `[cms]` commit, and the site should redeploy.
+
+**5. Add editors.** Each one needs a Daily Cal email, write access to the repo on GitHub, and their own token (see [Signing in](#signing-in)).
 
 ## Development
 

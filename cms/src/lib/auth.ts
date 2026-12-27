@@ -48,16 +48,6 @@ export const FINE_GRAINED_TOKEN_URL =
     contents: "write",
   }).toString();
 
-/**
- * GitHub's "new classic token" page, pre-filled with the public_repo scope
- * (enough for a public repo). For editors who are outside collaborators on the
- * repo rather than members of its organization, who can't use fine-grained
- * tokens for it.
- */
-export const CLASSIC_TOKEN_URL =
-  "https://github.com/settings/tokens/new?" +
-  new URLSearchParams({ description: "Stacks CMS", scopes: "public_repo" }).toString();
-
 /** The stored token, or null if not signed in. */
 export function storedToken(): string | null {
   try {

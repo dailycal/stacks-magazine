@@ -255,7 +255,7 @@ function IssueForm({ originalDate }: { originalDate: string | null }) {
                       onChange={(e) => setSale({ price: e.target.value })}
                     />
                   </Field>
-                  <Field label="Highlight color" hint="The bar's background; text colors are worked out from it.">
+                  <Field label="Highlight color">
                     <div className="row" style={{ alignItems: "center" }}>
                       <input
                         className="color-input"
@@ -272,8 +272,8 @@ function IssueForm({ originalDate }: { originalDate: string | null }) {
                   label="Sale ends (Pacific time)"
                   hint={
                     <>
-                      Saved as <span className="mono">{form.sale.expires || "—"}</span>. The sale disappears from the site at
-                      this moment, without a rebuild.
+                      Saved as <span className="mono">{form.sale.expires || "—"}</span>. The sale will be removed from the
+                      site once this timestamp passes.
                     </>
                   }
                 >

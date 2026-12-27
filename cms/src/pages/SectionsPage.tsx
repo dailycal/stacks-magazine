@@ -24,7 +24,10 @@ export function SectionsPage() {
       title="Sections"
       read={readDrafts}
       save={saveSections}
-      note="Renaming a section updates its articles and the top navigation. To add a section to the navigation, use Config → Navigation."
+      notes={[
+        "The order of sections here matches the order on the homepage and in all spreads.",
+        "Renaming a section updates its articles and the top navigation. To add a section to the navigation, use Config → Navigation.",
+      ]}
     >
       {(drafts, setDrafts) => (
         <div className="stack">

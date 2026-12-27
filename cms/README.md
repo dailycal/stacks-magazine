@@ -9,7 +9,7 @@ The CMS is a static single-page app, with no server and no storage of its own:
 - It keeps each editor's unpushed work in their own browser.
 - It commits through the GitHub API with each editor's own GitHub token.
 
-It's a separate project from the site, with its own `package.json`, its own Worker (`stacks-cms`, see [`wrangler.jsonc`](wrangler.jsonc)) and its own CI workflow ([`../.github/workflows/cms.yml`](../.github/workflows/cms.yml)). The site never references it.
+It's a separate project from the site, with its own `package.json`, its own Worker (`stacks-cms`, see [`wrangler.jsonc`](wrangler.jsonc)) and its own CI workflow ([`../.github/workflows/cms-ci.yml`](../.github/workflows/cms-ci.yml)). The site never references it.
 
 ## How it works
 

@@ -1,6 +1,7 @@
-name: CMS
+name: CMS CI
 
-# Checks that the CMS (cms/) typechecks, passes its tests and builds.
+# CI for the CMS (cms/): checks that it typechecks, passes its tests and
+# builds. The site's own CI is ci.yml.
 # Deploying is handled by Cloudflare Workers Builds (see cms/wrangler.jsonc),
 # not by this workflow.
 #
@@ -17,7 +18,7 @@ on:
       - "src/config/**"
       - "src/styles/**"
       - "src/components/**"
-      - ".github/workflows/cms.yml"
+      - ".github/workflows/cms-ci.yml"
   pull_request:
     paths:
       - "cms/**"
@@ -26,7 +27,7 @@ on:
       - "src/config/**"
       - "src/styles/**"
       - "src/components/**"
-      - ".github/workflows/cms.yml"
+      - ".github/workflows/cms-ci.yml"
   # Allow manual runs from the Actions tab
   workflow_dispatch:
 

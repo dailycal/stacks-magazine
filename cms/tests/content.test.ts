@@ -1,0 +1,222 @@
+/**
+ * Tests for the content operations (src/lib/content.ts) against a real
+ * Workspace, with browser storage mocked out.
+ */
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("../src/lib/storage", () => ({
+  load: async () => undefined,
+  save: async () => {},
+  putBlob: async () => "blob-1",
+  getBlob: async () => new Blob(["x"], { type: "image/jpeg" }),
+  pruneBlobs: async () => {},
+}));
+
+const { Workspace } = await import("../src/lib/workspace");
+const content = await import("../src/lib/content");
+const { defaultCommitMessage } = await import("../src/repo/changes");
+const { parseMdx } = await import("../src/repo/mdx");
+const { splitArticle } = await import("../src/repo/frontmatter");
+const { newProblems } = await import("../src/repo/validate");
+
+const SALE = { paymentLink: "https://buy.stripe.com/x", price: 5, color: "#fe3778", expires: "2027-01-18T23:59:59-08:00" };
+
+const ISSUES = [
+  { issue: "Issue II", date: "april-2026", cover: "../assets/covers/issue-april-2026.jpg", pdf: "", coverAuthor: "A", printSale: SALE },
+  { issue: "Issue I", date: "december-2025", cover: "../assets/covers/issue-dec-2025.jpg", pdf: "", coverAuthor: "" },
+];
+
+const ARTICLE = `---
+title: "FSM"
+authors: ["Jackson Woodward"]
+publishDate: 2026-04-27
+section: "Headlines"
+issue: "issue-april-2026"
+featuredImage: "../../assets/images/issue-april-2026/fsm/cover.jpg"
+---
+
+import ArticleImage from "../../components/ArticleImage.astro";
+import image1 from "../../assets/images/issue-april-2026/fsm/one.jpg";
+
+Text.
+
+<ArticleImage src={image1} alt="" />
+`;
+
+const OLD_ARTICLE = ARTICLE.replaceAll("april-2026", "december-2025").replace("2026-04-27", "2025-12-01").replace("fsm", "old");
+
+const SECTIONS = `export const sections: Section[] = [
+\t{
+\t\tname: "Headlines",
+\t\tslug: "headlines",
+\t\tdescription: "News.",
+\t\thomepageOrder: 1,
+\t},
+];
+`;
+
+let ws: InstanceType<typeof Workspace>;
+
+beforeEach(() => {
+  ws = new Workspace();
+  ws.base = {
+    headSha: "head",
+    text: {
+      "src/content/issues.json": { sha: "s-issues", text: JSON.stringify(ISSUES, null, "\t") + "\n" },
+      "src/content/issue-april-2026/fsm.mdx": { sha: "s-fsm", text: ARTICLE },
+      "src/content/issue-december-2025/old.mdx": { sha: "s-old", text: OLD_ARTICLE },
+      "src/config/sections.ts": { sha: "s-sections", text: SECTIONS },
+    },
+    assets: {
+      "src/assets/images/issue-april-2026/fsm/cover.jpg": { sha: "a1", size: 10 },
+      "src/assets/images/issue-april-2026/fsm/one.jpg": { sha: "a2", size: 10 },
+      "src/assets/images/issue-december-2025/old/cover.jpg": { sha: "a4", size: 10 },
+      "src/assets/images/issue-december-2025/old/one.jpg": { sha: "a5", size: 10 },
+      "src/assets/covers/issue-april-2026.jpg": { sha: "a3", size: 10 },
+      "src/assets/covers/issue-dec-2025.jpg": { sha: "a6", size: 10 },
+    },
+  };
+});
+
+/** Loads an article into the shape the editor saves. */
+function draftOf(path: string) {
+  const dir = path.slice(0, path.lastIndexOf("/"));
+  const { frontmatter, body } = splitArticle(ws.readText(path)!, dir);
+  const { doc, context } = parseMdx(body, dir);
+  return { originalPath: path, slug: "fsm", issue: "april-2026" as string | null, frontmatter, doc, context };
+}
+
+describe("saveArticle", () => {
+  it("records an unchanged save as nothing", async () => {
+    await content.saveArticle(ws, draftOf("src/content/issue-april-2026/fsm.mdx"), ["Headlines"]);
+    expect(ws.hasChanges).toBe(false);
+  });
+
+  it("moves the file and its images when the issue changes", async () => {
+    const draft = { ...draftOf("src/content/issue-april-2026/fsm.mdx"), issue: null };
+    const path = await content.saveArticle(ws, draft, ["Headlines"]);
+
+    expect(path).toBe("src/content/no-issue/2026-04-27-fsm.mdx");
+    const text = ws.readText(path)!;
+    expect(text).not.toContain("issue:");
+    expect(text).toContain('featuredImage: "../../assets/images/no-issue/2026-04-27-fsm/cover.jpg"');
+    expect(text).toContain('import image1 from "../../assets/images/no-issue/2026-04-27-fsm/one.jpg";');
+    expect(ws.exists("src/content/issue-april-2026/fsm.mdx")).toBe(false);
+    expect(ws.drafts.files["src/assets/images/no-issue/2026-04-27-fsm/one.jpg"]).toMatchObject({ kind: "copy", sha: "a2" });
+    expect(ws.drafts.files["src/assets/images/issue-april-2026/fsm/one.jpg"]).toMatchObject({ kind: "delete", baseSha: "a2" });
+    expect(defaultCommitMessage(ws.drafts.changes)).toBe("Edited 2026-04-27-fsm");
+  });
+
+  it("places an uploaded image in the article's image folder", async () => {
+    const draft = draftOf("src/content/issue-april-2026/fsm.mdx");
+    draft.frontmatter.featuredImage = "upload:blob-9/new photo.jpg";
+    await content.saveArticle(ws, draft, ["Headlines"]);
+    const text = ws.readText("src/content/issue-april-2026/fsm.mdx")!;
+    expect(text).toContain('featuredImage: "../../assets/images/issue-april-2026/fsm/new-photo.jpg"');
+    expect(ws.drafts.files["src/assets/images/issue-april-2026/fsm/new-photo.jpg"]).toMatchObject({ kind: "blob", blobId: "blob-9" });
+  });
+
+  it("refuses a slug that's taken", async () => {
+    ws.base.text["src/content/issue-april-2026/other.mdx"] = { sha: "x", text: ARTICLE };
+    const draft = { ...draftOf("src/content/issue-april-2026/fsm.mdx"), slug: "other" };
+    await expect(content.saveArticle(ws, draft, ["Headlines"])).rejects.toThrow(/already uses this slug/);
+  });
+});
+
+describe("saveIssue", () => {
+  const base = {
+    originalDate: "april-2026",
+    name: "Issue II",
+    date: "april-2026",
+    coverAuthor: "A",
+    cover: "src/assets/covers/issue-april-2026.jpg",
+    pdf: "",
+    printSale: SALE,
+  };
+
+  it("moves every article, image and the cover when the date changes", async () => {
+    await content.saveIssue(ws, { ...base, date: "may-2026" });
+
+    const moved = ws.readText("src/content/issue-may-2026/fsm.mdx")!;
+    expect(moved).toContain('issue: "issue-may-2026"');
+    expect(moved).toContain('import image1 from "../../assets/images/issue-may-2026/fsm/one.jpg";');
+    expect(moved).toContain('featuredImage: "../../assets/images/issue-may-2026/fsm/cover.jpg"');
+    expect(ws.exists("src/content/issue-april-2026/fsm.mdx")).toBe(false);
+    expect(ws.exists("src/assets/images/issue-may-2026/fsm/cover.jpg")).toBe(true);
+    expect(ws.exists("src/assets/covers/issue-may-2026.jpg")).toBe(true);
+
+    const issues = JSON.parse(ws.readText("src/content/issues.json")!);
+    expect(issues.map((i: { date: string }) => i.date)).toEqual(["may-2026", "december-2025"]);
+    expect(issues[0].cover).toBe("../assets/covers/issue-may-2026.jpg");
+    expect(ws.readText("src/content/issues.json")).toContain("\n\t{"); // keeps tab indentation
+    expect(defaultCommitMessage(ws.drafts.changes)).toBe("Edited issue may-2026");
+    expect(newProblems(ws.baseReader(), ws)).toEqual([]);
+  });
+
+  it("keeps the print sale and key order, and can remove the sale", async () => {
+    await content.saveIssue(ws, { ...base, coverAuthor: "B" });
+    let entry = JSON.parse(ws.readText("src/content/issues.json")!)[0];
+    expect(Object.keys(entry)).toEqual(["issue", "date", "cover", "pdf", "coverAuthor", "printSale"]);
+    expect(entry.printSale).toEqual(SALE);
+
+    await content.saveIssue(ws, { ...base, coverAuthor: "B", printSale: null });
+    entry = JSON.parse(ws.readText("src/content/issues.json")!)[0];
+    expect(entry.printSale).toBeUndefined();
+  });
+
+  it("checks the print sale like the site's build", async () => {
+    await expect(content.saveIssue(ws, { ...base, printSale: { ...SALE, color: "pink" } })).rejects.toThrow(/color/);
+    await expect(content.saveIssue(ws, { ...base, printSale: { ...SALE, expires: "2027-01-18T23:59:59" } })).rejects.toThrow(/ends/);
+    await expect(content.saveIssue(ws, { ...base, printSale: { ...SALE, price: 0 } })).rejects.toThrow(/price/);
+  });
+
+  it("takes a PDF URL, not anything else", async () => {
+    await content.saveIssue(ws, { ...base, pdf: "https://media.dailycal.org/x.pdf" });
+    expect(JSON.parse(ws.readText("src/content/issues.json")!)[0].pdf).toBe("https://media.dailycal.org/x.pdf");
+    await expect(content.saveIssue(ws, { ...base, pdf: "x.pdf" })).rejects.toThrow(/PDF/);
+  });
+
+  it("names a new issue's cover after its date, and won't push it without articles", async () => {
+    await content.saveIssue(ws, {
+      originalDate: null,
+      name: "Issue III",
+      date: "december-2026",
+      coverAuthor: "",
+      cover: "upload:blob-2/cover.jpg",
+      pdf: "",
+      printSale: null,
+    });
+    const entry = JSON.parse(ws.readText("src/content/issues.json")!)[0];
+    expect(entry).toEqual({ issue: "Issue III", date: "december-2026", cover: "../assets/covers/issue-december-2026.jpg", pdf: "", coverAuthor: "" });
+    expect(defaultCommitMessage(ws.drafts.changes)).toBe("Added issue december-2026");
+    // The homepage's build needs the newest issue to have articles.
+    expect(newProblems(ws.baseReader(), ws)).toEqual([expect.stringMatching(/newest issue \(december-2026\) has no articles/)]);
+  });
+
+  it("won't delete an issue that still has articles", async () => {
+    await expect(content.deleteIssue(ws, "april-2026")).rejects.toThrow(/still has 1 article/);
+  });
+});
+
+describe("saveCartoon", () => {
+  it("names the JSON and image after the slug", async () => {
+    await content.saveCartoon(ws, {
+      originalSlug: null,
+      cartoon: { slug: "a-cartoon", title: "A Cartoon", author: "K", date: "2026-05-01" },
+      image: "upload:blob-3/drawing.jpg",
+    });
+    expect(JSON.parse(ws.readText("src/content/cartoons/a-cartoon.json")!)).toEqual({ slug: "a-cartoon", title: "A Cartoon", author: "K", date: "2026-05-01" });
+    expect(ws.exists("src/assets/images/cartoons/a-cartoon.jpg")).toBe(true);
+    expect(newProblems(ws.baseReader(), ws)).toEqual([]);
+  });
+
+  it("refuses SVG images, which the site's cartoon loader skips", async () => {
+    await expect(
+      content.saveCartoon(ws, {
+        originalSlug: null,
+        cartoon: { slug: "b", title: "B", author: "K", date: "2026-05-01" },
+        image: "upload:blob-4/drawing.svg",
+      }),
+    ).rejects.toThrow(/not SVG/);
+  });
+});

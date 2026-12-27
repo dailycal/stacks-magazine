@@ -1,0 +1,358 @@
+/*
+ * Article editor styles: a bordered box with "Rich Text Editor" / "Code
+ * Editor" tabs along its top, and (in the rich text tab) a formatting toolbar
+ * under the tabs.
+ *
+ * The article itself is styled by the site's own CSS (see
+ * vite/site-styles.ts), scoped to .site-preview. This file only adds the
+ * editing chrome on top: text box resets, component controls, placeholders.
+ */
+
+.body-box {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+.body-box:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--focus);
+}
+
+.body-box-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-subtle);
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+
+.body-tab {
+  position: relative;
+  height: 38px;
+  padding: 0 12px;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.body-tab:hover {
+  color: var(--text);
+}
+
+.body-tab.active {
+  color: var(--text);
+}
+
+.body-tab.active::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -1px;
+  height: 2px;
+  background: var(--primary);
+}
+
+.rte-toolbar {
+  position: sticky;
+  top: 0;
+  border-radius: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  background: #fff;
+}
+
+.rte-toolbar .rte-select {
+  width: 112px;
+  height: 30px;
+}
+
+.rte-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 30px;
+  min-width: 28px;
+  padding: 0 6px;
+  border: none;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.rte-button:hover:not(:disabled) {
+  background: var(--bg-muted);
+}
+
+.rte-button.is-active {
+  background: var(--border);
+}
+
+.rte-button:disabled {
+  color: var(--text-subtle);
+  cursor: default;
+}
+
+.rte-button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.rte-letter {
+  display: inline-block;
+  width: 16px;
+  font-size: 15px;
+  line-height: 1;
+  text-align: center;
+}
+
+.rte-letter-serif {
+  font-family: var(--ui-serif);
+  font-size: 16px;
+}
+
+.rte-insert-label {
+  margin: 0 2px 0 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+
+.rte-button-text {
+  padding: 0 5px;
+}
+
+.rte-divider {
+  width: 1px;
+  height: 20px;
+  margin: 0 2px;
+  background: var(--border);
+}
+
+.rte-spacer {
+  flex: 1;
+  min-width: 4px;
+}
+
+/* ---------- The article (styled by the site's CSS) ---------- */
+
+/* The site styles :root/body as the page; here the wrapper is just a box in
+   the editor, so undo the page-level layout global.css gives body. */
+div.site-preview {
+  min-height: 0;
+  display: block;
+  position: static;
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+/* The site sizes articles against the viewport (92vw, up to 1200px wide);
+   in the editor the "viewport" is the editor column. These are the custom
+   properties the site's own article.css and ArticleImage read. */
+div.site-preview .article-full {
+  --article-width: min(1200px, 100%);
+  --article-measure: min(80ch, 100%);
+  --article-image-max-width: min(80ch, 100%);
+  --article-featured-max-width: 100%;
+}
+
+div.site-preview .article-full--photo-essay {
+  --article-image-max-width: var(--article-width);
+}
+
+div.site-preview .archive-clip {
+  max-width: min(800px, 100%);
+}
+
+.rte .ProseMirror {
+  outline: none;
+  min-height: 420px;
+  cursor: text;
+}
+
+.rte .ProseMirror p.is-editor-empty:first-child::before {
+  content: "Start writing…";
+  color: var(--text-subtle);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
+/* Headline and subheadline: text boxes that take the site's heading styles
+   (.article-headline / .article-sub-headline) and otherwise look like text. */
+.site-preview .preview-input {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  resize: none;
+  overflow: hidden;
+  font-family: var(--font-logo);
+}
+
+.site-preview .preview-input::placeholder,
+.site-preview .c-placeholder {
+  color: var(--text-subtle);
+}
+
+.site-preview .preview-input:focus {
+  box-shadow: 0 1px 0 var(--accent);
+}
+
+/* ---------- Component views ---------- */
+
+.c-block {
+  position: relative;
+  border-radius: 4px;
+  outline: 2px solid transparent;
+  outline-offset: 4px;
+  transition: outline-color 0.1s;
+}
+
+.c-block:hover {
+  outline-color: var(--border);
+}
+
+.c-block.is-selected {
+  outline-color: #60a5fa;
+}
+
+.c-controls {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  z-index: 2;
+  display: none;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  box-shadow: var(--shadow-lg);
+  font-family: var(--ui-sans);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.c-block:hover > .c-controls,
+.c-block.is-selected > .c-controls {
+  display: flex;
+}
+
+.c-label {
+  padding: 0 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.c-empty {
+  margin: 1.1rem 0;
+  padding: 28px;
+  text-align: center;
+  border: 1px dashed var(--border-strong);
+  color: var(--text-muted);
+  font-family: var(--ui-sans);
+  font-size: 14px;
+}
+
+/* An image that's still downloading, or missing from the repo. */
+.c-img-pending {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 120px;
+  padding: 12px;
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  font-family: var(--ui-sans);
+  font-size: 13px;
+  word-break: break-all;
+}
+
+.c-img-missing {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+/* A separator is just a hairline; give it room to hover and click. */
+.c-separator {
+  padding: 0.1px 0;
+}
+
+/* The site's clippings are buttons that zoom on hover; here they're static. */
+.site-preview .archive-clip-trigger {
+  cursor: default;
+}
+
+/* Raw MDX. */
+.c-raw pre {
+  margin: 1.1rem 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-subtle);
+  font-family: var(--ui-mono);
+  font-size: 12.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: #52525b;
+}
+
+.c-raw-inline > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--bg-muted);
+  font-family: var(--ui-mono);
+  font-size: 0.7em;
+  color: #52525b;
+  vertical-align: middle;
+  cursor: default;
+}
+
+.c-raw-inline.is-selected > span {
+  outline: 2px solid #60a5fa;
+}
+
+.c-image-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+/* ---------- Code tab ---------- */
+
+.code-editor {
+  border-radius: 0 0 var(--radius) var(--radius);
+  overflow: hidden;
+  font-size: 13px;
+}
+
+.code-editor .cm-editor {
+  outline: none;
+}

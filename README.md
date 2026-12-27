@@ -15,9 +15,15 @@ npm run preview # serve the built dist/ locally, to check the real production ou
 
 Always `npm run build` before pushing, because the build will fail on content formatting issues (e.g. a bad issue date).
 
-**Deploying** is automatic: every push to `main` is built by Cloudflare Workers Builds, which runs `npm run build` and then `npx wrangler deploy` to publish `dist/` as static assets (configured in [`wrangler.jsonc`](wrangler.jsonc)). Separately, [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs `npm run build` on every push to `main` and every pull request, so a build error shows up as a failed check on GitHub.
+**Deploying** is automatic: every push to `main` is built by Cloudflare Workers Builds, which runs `npm run build` and then `npx wrangler deploy` to publish `dist/` as static assets (configured in [`wrangler.jsonc`](wrangler.jsonc)). Separately, [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs `npm run build` on every push to `main` and every pull request (except ones that only touch the CMS in `cms/`), so a build error shows up as a failed check on GitHub.
 
 Previously, this site was served from `https://dailycal.github.io/stacks-magazine/`. Because of that, `astro.config.mjs`'s `site`/`base` were configured to point to this domain and this subpath. They are changed to the real address/path now that this is in production, but if you ever need to serve the site from a subpath again, set `base` accordingly. Every internal link and asset reference should be built from `withBase()`.
+
+## Editing in the CMS
+
+Most edits don't need any of the steps below: **[cms.stacksmagazine.org](https://cms.stacksmagazine.org)** is a visual editor for issues, articles and cartoons. It follows this README's conventions, optimizes images on upload, checks changes the way the build does, and commits them to `main` as the editor who made them. It lives in [`cms/`](cms/), a separate project with its own Worker, and the site never references it. See [`cms/README.md`](cms/README.md).
+
+The CMS has to know this site's content rules: where files go, frontmatter fields, `issues.json`'s schema, what fails the build, and the article components. **If you change any of them, update the CMS to match** (the table in [`cms/README.md`](cms/README.md#keeping-the-cms-in-sync-with-the-site) says where). Its editor also renders articles with this site's own article CSS, read from `src/styles/` and `src/components/` when the CMS is built. Its CI workflow ([`.github/workflows/cms.yml`](.github/workflows/cms.yml)) runs on content changes too, and round-trips every article through the editor, so a mismatch shows up as a failed check.
 
 ## Adding an article
 

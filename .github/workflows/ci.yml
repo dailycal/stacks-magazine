@@ -5,7 +5,10 @@ name: CI
 on:
   push:
     branches: [main]
+    # The CMS (cms/) is a separate project with its own workflow (cms.yml).
+    paths-ignore: ["cms/**", ".github/workflows/cms.yml"]
   pull_request:
+    paths-ignore: ["cms/**", ".github/workflows/cms.yml"]
   # Allow manual runs from the Actions tab
   workflow_dispatch:
 

@@ -35,6 +35,11 @@ export function issueUrl(date: string): string {
   return `/issues/${date}/`;
 }
 
+/** The URL of the page that shows an issue's PDF. Only issues with one have it. */
+export function readerUrl(date: string): string {
+  return `/reader/${date}/`;
+}
+
 /** The URL of a cartoon's page. */
 export function cartoonUrl(slug: string): string {
   return `/sections/editorial-cartoons/${slug}/`;
@@ -51,7 +56,10 @@ export function pageUrls(repo: { readText(path: string): string | null; list(pre
     else if (path.startsWith(`${CARTOONS_DIR}/`)) urls.add(cartoonUrl(stripExtension(splitPath(path)[1])));
   }
   try {
-    for (const { date } of JSON.parse(repo.readText(ISSUES_JSON) ?? "[]") as Issue[]) urls.add(issueUrl(date));
+    for (const { date, pdf } of JSON.parse(repo.readText(ISSUES_JSON) ?? "[]") as Issue[]) {
+      urls.add(issueUrl(date));
+      if (pdf) urls.add(readerUrl(date));
+    }
   } catch {
     // Reported by validate.ts
   }

@@ -354,6 +354,16 @@ describe("automatic redirects", () => {
 `);
     expect(newProblems(ws.baseReader(), ws)).toEqual([]);
   });
+
+  it("cover the reader page of an issue with a PDF when its date changes", async () => {
+    const issue = content.readIssues(ws)[0];
+    const pdf = "https://media.dailycal.org/x.pdf";
+    ws.base.text["src/content/issues.json"] = { sha: "s-i", text: JSON.stringify([{ ...issue, pdf }]) };
+    const draft = { name: issue.issue, date: "may-2026", cover: "src/assets/covers/issue-april-2026.jpg", pdf, coverAuthor: "A", printSale: SALE };
+    await content.saveIssue(ws, { originalDate: "april-2026", ...draft } as never);
+    expect(redirects()).toContain("/reader/april-2026 /reader/may-2026/ 301\n/reader/april-2026/ /reader/may-2026/ 301\n");
+    expect(newProblems(ws.baseReader(), ws)).toEqual([]);
+  });
 });
 
 describe("saveRedirects", () => {

@@ -13,12 +13,7 @@ export function CartoonsPage() {
   return (
     <div className="page">
       <div className="page-header">
-        <h1>
-          Cartoons
-          <span className="page-header-count">
-            {cartoons.length} editorial cartoon{cartoons.length === 1 ? "" : "s"}, newest first
-          </span>
-        </h1>
+        <h1>Cartoons</h1>
         <Link className="btn btn-primary" to="/cartoons/new">
           New cartoon
         </Link>

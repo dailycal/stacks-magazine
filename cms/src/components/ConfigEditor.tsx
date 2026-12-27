@@ -13,13 +13,13 @@ interface ConfigEditorProps<T> {
   /** Reads the saved value; may throw if the file is missing or unreadable. */
   read: (ws: Workspace) => T;
   save: (ws: Workspace, value: T) => Promise<void>;
-  /** A note under the save button. */
-  note?: ReactNode;
+  /** Notes under the save button, a paragraph each. */
+  notes?: ReactNode[];
   /** The form. */
   children: (value: T, onChange: (value: T) => void) => ReactNode;
 }
 
-export function ConfigEditor<T>({ title, read, save, note, children }: ConfigEditorProps<T>) {
+export function ConfigEditor<T>({ title, read, save, notes = [], children }: ConfigEditorProps<T>) {
   const ws = useWorkspace();
   // The edited value, or null while it's as saved.
   const [edits, setEdits] = useState<T | null>(null);
@@ -89,7 +89,11 @@ export function ConfigEditor<T>({ title, read, save, note, children }: ConfigEdi
               </button>
             </div>
             <p className="editor-note">Changes are saved locally until pushed.</p>
-            {note && <p className="editor-note">{note}</p>}
+            {notes.map((note, i) => (
+              <p className="editor-note" key={i}>
+                {note}
+              </p>
+            ))}
           </div>
         </aside>
       </div>

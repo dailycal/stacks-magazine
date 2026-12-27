@@ -15,12 +15,7 @@ export function IssuesPage() {
   return (
     <div className="page">
       <div className="page-header">
-        <h1>
-          Issues
-          <span className="page-header-count">
-            {issues.length} issue{issues.length === 1 ? "" : "s"}, newest first
-          </span>
-        </h1>
+        <h1>Issues</h1>
         <Link className="btn btn-primary" to="/issues/new">
           New issue
         </Link>

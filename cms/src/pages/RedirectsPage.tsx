@@ -18,13 +18,13 @@ export function RedirectsPage() {
       title="Redirects"
       read={readRedirects}
       save={saveRedirects}
-      note={
+      notes={[
         <>
           End a path with <span className="mono">/*</span> to redirect everything under it, and use{" "}
           <span className="mono">:splat</span> in the new URL for the rest of the address. These are kept at the end of the
           file. Moving a published article, issue or cartoon adds its redirect for you.
-        </>
-      }
+        </>,
+      ]}
     >
       {(groups, setGroups) => (
         <div className="stack">

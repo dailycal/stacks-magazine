@@ -1,6 +1,7 @@
-// The magazine's sections. Source of truth for the section nav, the section
-// index/landing pages, the homepage's article list, and the `section` enum
-// that article frontmatter is validated against (see src/content.config.ts).
+// The magazine's sections. Source of truth for the section index/landing
+// pages, the names in the top bar (navigation.ts sets which are in it), the
+// homepage's article list, and the `section` enum that article frontmatter is
+// validated against (see src/content.config.ts).
 // The CMS (cms/) edits this file too, so keep `sections` plain data; it leaves
 // the comments in place.
 

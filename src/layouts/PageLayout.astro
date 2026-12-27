@@ -7,7 +7,9 @@ import {
   getPrintSaleIssues,
   printSaleColorStyle,
 } from "../lib/issues";
+import { isDropdown, navLeft, navRight } from "../lib/navigation";
 import { withBase } from "../lib/path";
+import NavItems from "../components/NavItems.astro";
 import SEO from "../components/SEO.astro";
 import PrintSaleBox from "../components/PrintSaleBox.astro";
 import "../styles/global.css";
@@ -15,9 +17,6 @@ import "../styles/page-layout.css";
 import footerBooks from "../assets/site/footer-books.png";
 import spiralStill from "../assets/site/spiral-still-1.png";
 import spiralAnim from "../assets/site/animations/spiral.gif";
-import onBackgroundGif from "../assets/site/animations/on-background.gif";
-import essaysGif from "../assets/site/animations/essays.gif";
-import featuresGif from "../assets/site/animations/features.gif";
 
 // The current issue number, shown in the folio strip.
 const currentIssue = getMostRecentIssueMeta().issue;
@@ -78,30 +77,10 @@ const gaConfig = JSON.stringify(
   contentGroup ? { content_group: contentGroup } : {},
 ).replace(/</g, "\\u003c");
 
-// Navigation link interface
-interface NavLink {
-  href: string;
-  label: string;
-  gif?: string;
-}
-
-// Left navigation links in the header
-const navLinksLeft: NavLink[] = [
-  { href: "/sections/headlines", label: "Headlines", gif: onBackgroundGif.src },
-  {
-    href: "/sections/essays",
-    label: "Essays",
-    gif: essaysGif.src,
-  },
-  { href: "/sections/fiction", label: "Fiction" },
-  { href: "/sections/features", label: "Features", gif: featuresGif.src },
-];
-
-// Right navigation links in the header, after the Visuals dropdown (Photo
-// Essays and Editorial Cartoons — see the desktop/mobile nav markup below).
-const navLinksRight: NavLink[] = [
-  { href: "/sections/from-the-stacks", label: "From the Stacks" },
-];
+// The mobile menu lists the links first, then each dropdown under its label.
+const navItems = [...navLeft, ...navRight];
+const navLinks = navItems.filter((item) => !isDropdown(item));
+const navDropdowns = navItems.filter(isDropdown);
 ---
 
 <!doctype html>
@@ -328,13 +307,7 @@ const navLinksRight: NavLink[] = [
       <nav id="nav-scroll" class="nav-scroll" aria-label="Primary sections">
         {/* Left nav elements, packed toward the logo */}
         <div class="nav-group nav-group-left">
-          {
-            navLinksLeft.map((item) => (
-              <a href={withBase(item.href)} class="nav-item" data-gif={item.gif}>
-                {item.label}
-              </a>
-            ))
-          }
+          <NavItems items={navLeft} />
         </div>
 
         {/* Center logo — absolutely positioned so it stays exactly centered
@@ -345,42 +318,7 @@ const navLinksRight: NavLink[] = [
 
         {/* Right nav elements, packed toward the logo */}
         <div class="nav-group nav-group-right">
-          {/* Visuals dropdown: click-toggled (see the script below), not a
-              link — there's no /visuals page yet. */}
-          <div class="nav-item-group" data-click-dropdown>
-            <button
-              type="button"
-              class="nav-item nav-item-parent"
-              aria-haspopup="true"
-              aria-expanded="false"
-            >
-              Visuals
-            </button>
-            <div class="nav-dropdown" aria-label="Visuals submenu">
-              <a href={withBase("/sections/photo-essays")} class="nav-item nav-item-sub">
-                Photo Essays
-              </a>
-              <a href={withBase("/sections/editorial-cartoons")} class="nav-item nav-item-sub">
-                Editorial Cartoons
-              </a>
-            </div>
-          </div>
-
-          {
-            navLinksRight.map((item) => (
-              <a href={withBase(item.href)} class="nav-item" data-gif={item.gif}>
-                {item.label}
-              </a>
-            ))
-          }
-
-          {/* About dropdown */}
-          <div class="nav-item-group">
-            <a href={withBase("/about")} class="nav-item nav-item-parent">About</a>
-            <div class="nav-dropdown" aria-label="About submenu">
-              <a href={withBase("/issues")} class="nav-item nav-item-sub">Issues</a>
-            </div>
-          </div>
+          <NavItems items={navRight} />
         </div>
       </nav>
     </header>
@@ -408,12 +346,11 @@ const navLinksRight: NavLink[] = [
 
       {/* Mobile navigation menu dropdown */}
       <nav id="mobile-menu" class="mobile-menu" aria-label="Mobile menu">
-        {/* Left and right navigation elements */}
         {
-          [...navLinksLeft, ...navLinksRight].map((item, i) =>
+          navLinks.map((item, i) =>
             item.gif ? (
               <a
-                href={withBase(item.href)}
+                href={item.href}
                 class="nav-item has-gif"
                 data-gif={item.gif}
                 style={`--delay:${i * 0.1}s`}
@@ -421,21 +358,27 @@ const navLinksRight: NavLink[] = [
                 <span class="nav-text">{item.label}</span>
               </a>
             ) : (
-              <a href={withBase(item.href)} class="nav-item">
+              <a href={item.href} class="nav-item">
                 {item.label}
               </a>
             ),
           )
         }
 
-        {/* Visuals and its sub-items (no /visuals page yet, so no link on mobile either) */}
-        <span class="nav-item separator" aria-hidden="true">Visuals</span>
-        <a href={withBase("/sections/photo-essays")} class="nav-item">Photo Essays</a>
-        <a href={withBase("/sections/editorial-cartoons")} class="nav-item">Editorial Cartoons</a>
-
-        {/* About and issues links */}
-        <a href={withBase("/about")} class="nav-item separator">About</a>
-        <a href={withBase("/issues")} class="nav-item">Issues</a>
+        {
+          navDropdowns.map((dropdown) => (
+            <>
+              {dropdown.href === undefined ? (
+                <span class="nav-item separator" aria-hidden="true">{dropdown.label}</span>
+              ) : (
+                <a href={dropdown.href} class="nav-item separator">{dropdown.label}</a>
+              )}
+              {dropdown.items.map((link) => (
+                <a href={link.href} class="nav-item">{link.label}</a>
+              ))}
+            </>
+          ))
+        }
       </nav>
     </header>
 
@@ -636,6 +579,11 @@ const navLinksRight: NavLink[] = [
         });
       })();
 
+      // A GIF's URL with a unique query, so it plays from the start again
+      function restarted(src: string) {
+        return `${src}${src.includes("?") ? "&" : "?"}t=${Date.now()}`;
+      }
+
       // Init desktop navigation GIFs
       (function () {
         if (!matchMedia("(hover:hover) and (pointer:fine)").matches) return;
@@ -659,7 +607,7 @@ const navLinksRight: NavLink[] = [
             img.className = "nav-gif";
             img.alt = "";
             img.decoding = "async";
-            img.src = gifSrc + "?t=" + Date.now();
+            img.src = restarted(gifSrc);
 
             a.appendChild(img);
 
@@ -682,8 +630,8 @@ const navLinksRight: NavLink[] = [
         });
       })();
 
-      // Init click-toggled dropdowns (currently just Visuals — it isn't a
-      // link, so it needs a click to open rather than relying on :hover)
+      // Init click-toggled dropdowns (the ones that aren't links themselves,
+      // so they need a click to open rather than relying on :hover)
       (function () {
         const groups = document.querySelectorAll<HTMLElement>(
           "[data-click-dropdown]",
@@ -777,7 +725,7 @@ const navLinksRight: NavLink[] = [
               const img = new Image();
               img.className = "mobile-nav-gif";
               img.alt = "";
-              img.src = src + "?t=" + Date.now();
+              img.src = restarted(src);
               link.appendChild(img);
             });
 

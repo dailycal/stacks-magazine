@@ -9,7 +9,6 @@ import { createRoot } from "react-dom/client";
 import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
 import {
   AuthError,
-  CLASSIC_TOKEN_URL,
   FINE_GRAINED_TOKEN_URL,
   signIn,
   signOut,
@@ -185,14 +184,6 @@ function SignInScreen({ initialMessage, onSignedIn }: { initialMessage: string |
           <li>Save this token somewhere safe, like a password manager.</li>
           <li>Paste the token below. It is stored only locally in your browser.</li>
         </ol>
-        <p className="hint" style={{ textAlign: "left" }}>
-          If <span className="mono">{repoConfig.owner}</span> isn't listed as a resource owner (you're an outside
-          collaborator on the repo), use a{" "}
-          <a href={CLASSIC_TOKEN_URL} target="_blank" rel="noreferrer">
-            classic token with the public_repo scope ↗
-          </a>{" "}
-          instead.
-        </p>
 
         <form className="stack" onSubmit={submit}>
           {message && <div className="alert">{message}</div>}

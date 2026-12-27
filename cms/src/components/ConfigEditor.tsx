@@ -1,6 +1,6 @@
 /**
  * The page around a form that edits one of the site's config files (the
- * masthead, the sections): title, save and discard, and unsaved-edit warnings.
+ * masthead, sections or redirects): title, save and discard, and unsaved-edit warnings.
  */
 import { useState, type ReactNode } from "react";
 import { ValidationError } from "../lib/content";

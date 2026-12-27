@@ -16,10 +16,11 @@ const NAV = [
   { to: "/cartoons", label: "Cartoons" },
 ];
 
-// Pages that edit the site's src/config/ files, under the "Config" dropdown.
+// Pages that edit the site's configuration files, under the "Config" dropdown.
 const CONFIG_NAV = [
   { to: "/masthead", label: "Masthead" },
   { to: "/sections", label: "Sections" },
+  { to: "/redirects", label: "Redirects" },
 ];
 
 export function Layout() {

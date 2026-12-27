@@ -68,6 +68,6 @@ describe("validatePush", () => {
     expect(() => validatePush("m", [write("src/content/../config/x.json", null)])).toThrow(/can't write/);
     expect(() => validatePush("m", [write("src/config/other.ts", "s")])).toThrow(/can't write/);
     expect(() => validatePush("m", [write("src/content/issues.json", "s")])).not.toThrow();
-    expect(() => validatePush("m", [write("src/config/masthead.ts", "s"), write("src/config/sections.ts", "s")])).not.toThrow();
+    expect(() => validatePush("m", [write("src/config/masthead.ts", "s"), write("src/config/sections.ts", "s"), write("public/_redirects", "s")])).not.toThrow();
   });
 });

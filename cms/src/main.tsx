@@ -29,6 +29,7 @@ import { ArticleEditor } from "./pages/ArticleEditor";
 import { CartoonsPage } from "./pages/CartoonsPage";
 import { CartoonEditor } from "./pages/CartoonEditor";
 import { MastheadPage } from "./pages/MastheadPage";
+import { RedirectsPage } from "./pages/RedirectsPage";
 import { SectionsPage } from "./pages/SectionsPage";
 import "./styles.css";
 
@@ -48,6 +49,7 @@ const router = createBrowserRouter([
       { path: "cartoons/:slug", element: <CartoonEditor /> },
       { path: "masthead", element: <MastheadPage /> },
       { path: "sections", element: <SectionsPage /> },
+      { path: "redirects", element: <RedirectsPage /> },
       { path: "*", element: <Navigate to="/articles" replace /> },
     ],
   },

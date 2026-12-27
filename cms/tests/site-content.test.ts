@@ -29,7 +29,7 @@ function walk(dir: string): string[] {
   });
 }
 
-const files = new Set([...walk("src/content"), ...walk("src/assets"), "src/config/sections.ts", "src/config/masthead.ts"]);
+const files = new Set([...walk("src/content"), ...walk("src/assets"), "src/config/sections.ts", "src/config/masthead.ts", "public/_redirects"]);
 const articles = [...files].filter((file) => /^src\/content\/(issue-[^/]+|no-issue)\/[^/]+\.mdx$/.test(file));
 
 const site: RepoReader = {

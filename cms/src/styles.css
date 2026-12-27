@@ -841,6 +841,24 @@ a.list-row:hover .list-row-title {
   margin-bottom: 0;
 }
 
+.textarea.item-name {
+  min-height: 0;
+  resize: none;
+  font-weight: 600;
+}
+
+/* A group's redirects. */
+.redirects {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.redirect-raw {
+  overflow-wrap: anywhere;
+}
+
 /* A role's people, indented under it. */
 .masthead-people {
   display: flex;

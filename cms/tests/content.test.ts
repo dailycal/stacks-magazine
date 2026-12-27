@@ -302,3 +302,80 @@ describe("saveSections", () => {
     await expect(content.saveSections(ws, [headlines, { ...photos, section: { ...photos.section, name: "Photos" } }])).rejects.toThrow(/can't be renamed/);
   });
 });
+
+describe("automatic redirects", () => {
+  const redirects = () => ws.readText("public/_redirects");
+  const load = (path: string) => {
+    const { frontmatter, body } = splitArticle(ws.readText(path)!, path.slice(0, path.lastIndexOf("/")));
+    return { frontmatter, ...parseMdx(body, path.slice(0, path.lastIndexOf("/"))) };
+  };
+  /** Moves an article to a new slug in the April issue. */
+  const rename = (from: string, to: string) => {
+    const path = `src/content/issue-april-2026/${from}.mdx`;
+    return content.saveArticle(ws, { originalPath: path, slug: to, issue: "april-2026", ...load(path) }, ["Headlines"]);
+  };
+
+  it("lead from a published article's old URL to its latest one, and go away if it moves back", async () => {
+    await rename("fsm", "fsm-two");
+    expect(redirects()).toBe(
+      "# Moved in the CMS\n/issues/april-2026/fsm /issues/april-2026/fsm-two/ 301\n/issues/april-2026/fsm/ /issues/april-2026/fsm-two/ 301\n",
+    );
+    await rename("fsm-two", "fsm-three");
+    expect(redirects()).toContain("/issues/april-2026/fsm /issues/april-2026/fsm-three/ 301");
+    expect(redirects()).not.toContain("fsm-two");
+    expect(defaultCommitMessage(ws.drafts.changes)).toBe("Edited fsm-three");
+    expect(newProblems(ws.baseReader(), ws)).toEqual([]);
+    await rename("fsm-three", "fsm");
+    expect(redirects()?.trim() ?? "").toBe("");
+  });
+
+  it("aren't added when nothing moved, or for articles that were never published", async () => {
+    await rename("fsm", "fsm");
+    const { frontmatter, doc, context } = load("src/content/issue-april-2026/fsm.mdx");
+    const plain = { ...frontmatter, featuredImage: undefined };
+    const draft = { slug: "new-one", issue: "april-2026", frontmatter: plain, doc: { type: "doc", content: [{ type: "paragraph" }] }, context };
+    const path = await content.saveArticle(ws, { originalPath: null, ...draft }, ["Headlines"]);
+    await content.saveArticle(ws, { originalPath: path, ...draft, slug: "newer" }, ["Headlines"]);
+    expect(redirects()).toBeNull();
+  });
+
+  it("cover an issue and everything in it when its date changes", async () => {
+    ws.base.text["public/_redirects"] = { sha: "s-r", text: "/old.html /issues/april-2026/fsm/ 301\n" };
+    const issue = content.readIssues(ws)[0];
+    const draft = { name: issue.issue, date: "may-2026", cover: "src/assets/covers/issue-april-2026.jpg", pdf: "", coverAuthor: "A", printSale: SALE };
+    await content.saveIssue(ws, { originalDate: "april-2026", ...draft } as never);
+    expect(redirects()).toBe(`/old.html /issues/may-2026/fsm/ 301
+
+# Moved in the CMS
+/issues/april-2026 /issues/may-2026/ 301
+/issues/april-2026/ /issues/may-2026/ 301
+/issues/april-2026/* /issues/may-2026/:splat 301
+`);
+    expect(newProblems(ws.baseReader(), ws)).toEqual([]);
+  });
+});
+
+describe("saveRedirects", () => {
+  beforeEach(() => {
+    ws.base.text["public/_redirects"] = { sha: "s-r", text: "# Old\n/a.html /issues/ 301\n\n# Folder\n/b/* /issues/:splat 301\n" };
+  });
+  const add = (from: string, to: string, permanent = true) => {
+    const [first, ...rest] = content.readRedirects(ws);
+    return content.saveRedirects(ws, [{ ...first, entries: [...first.entries, { from, to, permanent }] }, ...rest]);
+  };
+
+  it("adds redirects, tidying what was typed", async () => {
+    await add(" https://stacksmagazine.org/fsm/ ", "stacksmagazine.org/issues/april-2026/fsm", false);
+    expect(ws.readText("public/_redirects")).toBe(
+      "# Old\n/a.html /issues/ 301\n/fsm /issues/april-2026/fsm/ 302\n/fsm/ /issues/april-2026/fsm/ 302\n\n# Folder\n/b/* /issues/:splat 301\n",
+    );
+    expect(defaultCommitMessage(ws.drafts.changes)).toBe("Edited redirects");
+  });
+
+  it("refuses ones that wouldn't work", async () => {
+    await expect(add("/a.html", "/issues/")).rejects.toThrow(/two redirects from \/a.html/);
+    await expect(add("/issues/april-2026/fsm", "/issues/")).rejects.toThrow(/hide the page at \/issues\/april-2026\/fsm\//);
+    await expect(add("", "/issues/")).rejects.toThrow(/needs an original path/);
+    expect(ws.hasChanges).toBe(false);
+  });
+});

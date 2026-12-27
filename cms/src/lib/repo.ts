@@ -6,15 +6,15 @@
  * files are cached in IndexedDB across visits (see storage.ts) and images in
  * memory for the session.
  */
-import { extensionOf, isImagePath, MASTHEAD_TS, PUBLIC_DIR, SECTIONS_TS } from "../repo/paths";
+import { extensionOf, isImagePath, MASTHEAD_TS, PUBLIC_DIR, REDIRECTS_FILE, SECTIONS_TS } from "../repo/paths";
 import type { RepoSnapshot } from "../repo/types";
 import type { GitHubClient } from "./github";
 import { cacheTexts, getCachedTexts, pruneCachedTexts } from "./storage";
 
-// Text files the CMS edits: articles, issues.json and cartoons, and the
-// masthead and sections in src/config/.
+// Text files the CMS edits: articles, issues.json and cartoons, the
+// masthead and sections in src/config/, and the redirects.
 const TEXT_FILE_PATTERN = /^src\/content\/.+\.(mdx?|json)$/;
-const CONFIG_FILES = new Set([SECTIONS_TS, MASTHEAD_TS]);
+const CONFIG_FILES = new Set([SECTIONS_TS, MASTHEAD_TS, REDIRECTS_FILE]);
 
 // Images the CMS shows and manages (and public/ images, which a featured
 // image may point at by site-root path).

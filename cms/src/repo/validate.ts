@@ -9,6 +9,7 @@
 import { splitArticle } from "./frontmatter";
 import { parseMasthead } from "./masthead";
 import { parseMdx } from "./mdx";
+import { pageUrls } from "./pages";
 import {
   CARTOON_IMAGE_EXTENSIONS,
   CARTOON_IMAGES_DIR,
@@ -19,6 +20,7 @@ import {
   ISSUES_JSON,
   MASTHEAD_TS,
   NO_ISSUE_FOLDER,
+  REDIRECTS_FILE,
   SECTIONS_TS,
   SLUG_PATTERN,
   dirOf,
@@ -31,6 +33,7 @@ import {
   stripExtension,
   toRepoPath,
 } from "./paths";
+import { parseRedirects, redirectProblems } from "./redirects";
 import { parseSections } from "./sections";
 
 /** Read access to the repo (the workspace, base or with drafts applied). */
@@ -46,7 +49,8 @@ const ISO_WITH_OFFSET = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\
 const URL_PATTERN = /^https?:\/\/\S+$/;
 
 /**
- * Every problem that would fail the site's build, one message each.
+ * Every problem that would fail the site's build or break its redirects, one
+ * message each.
  * @param repo The repo to check.
  */
 export function validateRepo(repo: RepoReader): string[] {
@@ -55,6 +59,7 @@ export function validateRepo(repo: RepoReader): string[] {
   validateArticles(repo, problems);
   validateCartoons(repo, problems);
   validateMasthead(repo, problems);
+  problems.push(...redirectProblems(parseRedirects(repo.readText(REDIRECTS_FILE) ?? ""), pageUrls(repo)));
   return problems;
 }
 

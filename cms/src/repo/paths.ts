@@ -38,6 +38,7 @@ export const NO_ISSUE_FOLDER = "no-issue";
 export const SECTIONS_TS = "src/config/sections.ts";
 export const MASTHEAD_TS = "src/config/masthead.ts";
 export const PUBLIC_DIR = "public";
+export const REDIRECTS_FILE = "public/_redirects";
 export const IMAGES_DIR = "src/assets/images";
 export const COVERS_DIR = "src/assets/covers";
 export const CARTOON_IMAGES_DIR = "src/assets/images/cartoons";

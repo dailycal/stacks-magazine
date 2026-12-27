@@ -48,6 +48,8 @@ function describe(change: ChangeRecord): string {
       return `${verb} masthead`;
     case "sections":
       return `${verb} sections`;
+    case "redirects":
+      return `${verb} redirects`;
   }
 }
 

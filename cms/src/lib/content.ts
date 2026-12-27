@@ -11,6 +11,17 @@
 import { serializeFrontmatter, splitArticle } from "../repo/frontmatter";
 import { parseMasthead, updateMasthead } from "../repo/masthead";
 import { imageSources, mapImageSources, serializeMdx, type MdxContext, type PMNode } from "../repo/mdx";
+import { articleUrl, cartoonUrl, issueUrl, pageUrls } from "../repo/pages";
+import {
+  isRaw,
+  movePage,
+  parseRedirects,
+  redirectProblems,
+  serializeRedirects,
+  tidyRedirect,
+  type PageMove,
+  type RedirectGroup,
+} from "../repo/redirects";
 import { inHomepageOrder, isBuiltIn, parseSections, updateSections } from "../repo/sections";
 import {
   CARTOON_IMAGE_EXTENSIONS,
@@ -23,6 +34,7 @@ import {
   ISSUE_DATE_PATTERN,
   ISSUES_JSON,
   MASTHEAD_TS,
+  REDIRECTS_FILE,
   SECTIONS_TS,
   SLUG_PATTERN,
   articleBaseName,
@@ -39,6 +51,7 @@ import {
   toRepoPath,
 } from "../repo/paths";
 import type { ArticleFrontmatter, Cartoon, ChangeRecord, EntityKind, Issue, Masthead, PrintSale, Section } from "../repo/types";
+import { SITE_URL } from "./config";
 import { isUploadSrc, resolveUpload, type UploadRef } from "./uploads";
 import type { Transaction, Workspace } from "./workspace";
 
@@ -108,6 +121,21 @@ function moveFolder(tx: Transaction, fromDir: string, toDir: string) {
     if (tx.exists(target)) throw new ValidationError(`Can't move ${file}: ${target} already exists.`);
     tx.move(file, target);
   }
+}
+
+/**
+ * Keeps old links working after a page's URL changed (or a page was added
+ * where a redirect used to be). Call it once the page's files are in place.
+ */
+function redirectMovedPage(tx: Transaction, move: PageMove) {
+  const groups = parseRedirects(tx.readText(REDIRECTS_FILE) ?? "");
+  const text = serializeRedirects(movePage(groups, move, pageUrls(tx)));
+  if (text !== serializeRedirects(groups)) tx.writeText(REDIRECTS_FILE, text);
+}
+
+/** A changeId() of something that's on GitHub, or null if it was made in this set of changes. */
+function publishedKey(id: string): string | null {
+  return id.startsWith("new:") ? null : id;
 }
 
 /** Resolves every unsaved upload among a list of sources. */
@@ -271,6 +299,14 @@ export async function saveArticle(ws: Workspace, draft: ArticleDraft, sectionNam
 
     if (draft.originalPath && draft.originalPath !== path) tx.delete(draft.originalPath);
     tx.writeText(path, articleFile(path, finalFrontmatter, doc, draft.context));
+    if (draft.originalPath !== path) {
+      const published = publishedKey(id);
+      redirectMovedPage(tx, {
+        from: draft.originalPath && articleUrl(draft.originalPath),
+        to: articleUrl(path),
+        published: published && articleUrl(published),
+      });
+    }
     tx.record({
       kind: "article",
       id,
@@ -426,6 +462,15 @@ export async function saveIssue(ws: Workspace, draft: IssueDraft) {
       (a, b) => issueDateSortKey(b.date) - issueDateSortKey(a.date),
     );
     writeJson(tx, ISSUES_JSON, next, "\t");
+    if (oldDate !== draft.date) {
+      const published = publishedKey(id);
+      redirectMovedPage(tx, {
+        from: oldDate && issueUrl(oldDate),
+        to: issueUrl(draft.date),
+        published: published && issueUrl(published),
+        folder: true,
+      });
+    }
     tx.record({ kind: "issue", id, action: previous ? "edited" : "added", slug: draft.date, path: draft.date });
   });
 }
@@ -581,6 +626,14 @@ export async function saveCartoon(ws: Workspace, draft: CartoonDraft) {
     if (renamed) tx.delete(`${CARTOONS_DIR}/${draft.originalSlug}.json`);
     const { slug, title, author, date } = cartoon;
     writeJson(tx, path, { slug, title: title.trim(), author: author.trim(), date }, "  ");
+    if (draft.originalSlug !== slug) {
+      const published = publishedKey(id);
+      redirectMovedPage(tx, {
+        from: draft.originalSlug && cartoonUrl(draft.originalSlug),
+        to: cartoonUrl(slug),
+        published: published && cartoonUrl(stripExtension(splitPath(published)[1])),
+      });
+    }
     tx.record({ kind: "cartoon", id, action: draft.originalSlug ? "edited" : "added", slug, path });
   });
 }
@@ -716,4 +769,30 @@ function withSection(text: string, section: string, dir: string): string {
   const after = splitArticle(edited, dir);
   if (after.frontmatter.section === section && after.body === before.body) return edited;
   return serializeFrontmatter({ ...before.frontmatter, section }, dir) + before.body;
+}
+
+// ---------------------------------------------------------------------------
+// Redirects (public/_redirects)
+// ---------------------------------------------------------------------------
+
+/** The site's redirects. */
+export function readRedirects(ws: Workspace): RedirectGroup[] {
+  return parseRedirects(ws.readText(REDIRECTS_FILE) ?? "");
+}
+
+/** Saves the redirects, keeping the file's comments and the lines that weren't edited. */
+export async function saveRedirects(ws: Workspace, draft: RedirectGroup[]) {
+  const groups = draft.map((group) => ({
+    ...group,
+    entries: group.entries.map((entry) => (isRaw(entry) ? entry : tidyRedirect(entry, SITE_URL))),
+  }));
+  const pages = pageUrls(ws);
+  const existing = redirectProblems(readRedirects(ws), pages);
+  const problem = redirectProblems(groups, pages).find((p) => !existing.includes(p));
+  if (problem) throw new ValidationError(problem);
+
+  await ws.transaction((tx) => {
+    tx.writeText(REDIRECTS_FILE, serializeRedirects(groups));
+    tx.record({ kind: "redirects", id: REDIRECTS_FILE, action: "edited", slug: "redirects", path: REDIRECTS_FILE });
+  });
 }

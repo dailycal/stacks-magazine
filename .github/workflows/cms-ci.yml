@@ -18,6 +18,7 @@ on:
       - "src/config/**"
       - "src/styles/**"
       - "src/components/**"
+      - "public/_redirects"
       - ".github/workflows/cms-ci.yml"
   pull_request:
     paths:
@@ -27,6 +28,7 @@ on:
       - "src/config/**"
       - "src/styles/**"
       - "src/components/**"
+      - "public/_redirects"
       - ".github/workflows/cms-ci.yml"
   # Allow manual runs from the Actions tab
   workflow_dispatch:

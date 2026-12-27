@@ -25,7 +25,6 @@ export function NavigationPage() {
       title="Navigation"
       read={readNavigation}
       save={saveNavigation}
-      note="Sections go by their names in Config → Sections. The mobile menu has the same links, with the dropdowns last. A GIF plays when its link is hovered over, and when the mobile menu opens. It's shown inverted, so use a dark drawing on white."
     >
       {(navigation, setNavigation) =>
         SIDES.map(({ side, other, title }) => (

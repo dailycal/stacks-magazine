@@ -188,7 +188,7 @@ Cartoons are ordered by `date`; the newest one is what `/sections/editorial-cart
 
 - **`sections.ts`** — the magazine's sections (Headlines, Essays, etc.). Each has a `name` (must match article frontmatter exactly), `slug` (its URL, `/sections/<slug>`), `description`, and `homepageOrder` (its position in every table of contents, the homepage's "Latest" list and each issue's listing alike; `-1` leaves it off the homepage entirely). Add `customPage: true` for a section that isn't a plain article listing (like Editorial Cartoons) — this excludes it from the generic section-listing page and from being usable as an article's `section`.
 - **`issues.json`** — see [Adding an issue](#adding-an-issue) above.
-- **`about.ts`** — the About page's masthead (Staff / Editors / Creative / Credits). Each section is a list of `{ role, people: [{ name, url? }] }` entries; `url` is optional and links the person's name.
+- **`masthead.ts`** — the About page's masthead (Staff / Editors / Creative / Credits). Each section is a list of `{ role, people: [{ name, url? }] }` entries; `url` is optional and links the person's name.
 
 ## Other configurations
 

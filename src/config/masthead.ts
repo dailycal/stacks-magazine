@@ -16,7 +16,7 @@ export interface MastheadSection {
   entries: MastheadEntry[];
 }
 
-export const about: {
+export const masthead: {
   staff: MastheadSection;
   editors: MastheadSection;
   creative: MastheadSection;

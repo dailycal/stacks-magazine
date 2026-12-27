@@ -19,6 +19,7 @@ const NAV = [
 // Pages that edit the site's src/config/ files, under the "Config" dropdown.
 const CONFIG_NAV = [
   { to: "/masthead", label: "Masthead" },
+  { to: "/sections", label: "Sections" },
 ];
 
 export function Layout() {

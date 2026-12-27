@@ -11,9 +11,8 @@ import type { RepoSnapshot } from "../repo/types";
 import type { GitHubClient } from "./github";
 import { cacheTexts, getCachedTexts, pruneCachedTexts } from "./storage";
 
-// Text files the CMS edits (articles, issues.json, cartoons, the masthead),
-// plus the sections config, which it only reads (for the article section
-// dropdown).
+// Text files the CMS edits: articles, issues.json and cartoons, and the
+// masthead and sections in src/config/.
 const TEXT_FILE_PATTERN = /^src\/content\/.+\.(mdx?|json)$/;
 const CONFIG_FILES = new Set([SECTIONS_TS, MASTHEAD_TS]);
 

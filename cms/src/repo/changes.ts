@@ -46,6 +46,8 @@ function describe(change: ChangeRecord): string {
       return `${verb} cartoon ${change.slug}`;
     case "masthead":
       return `${verb} masthead`;
+    case "sections":
+      return `${verb} sections`;
   }
 }
 

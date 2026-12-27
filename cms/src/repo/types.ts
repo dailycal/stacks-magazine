@@ -112,7 +112,7 @@ export interface RepoSnapshot {
 }
 
 /** The kinds of content a change can be attributed to. */
-export type EntityKind = "article" | "issue" | "cartoon" | "masthead";
+export type EntityKind = "article" | "issue" | "cartoon" | "masthead" | "sections";
 
 /** What happened to an entity, for the commit message. */
 export type ChangeAction = "added" | "edited" | "deleted";

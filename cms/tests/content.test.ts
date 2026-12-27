@@ -253,3 +253,52 @@ describe("saveMasthead", () => {
     expect(ws.hasChanges).toBe(false);
   });
 });
+
+describe("saveSections", () => {
+  const drafts = () => content.readSections(ws).map((section) => ({ originalName: section.name as string | null, section }));
+  const added = (name: string, slug: string) => ({ originalName: null, section: { name, slug, description: "New.", homepageOrder: 1 } });
+
+  it("renames a section in its articles, changing nothing else in them", async () => {
+    const [headlines] = drafts();
+    await content.saveSections(ws, [{ ...headlines, section: { ...headlines.section, name: "News" } }]);
+    expect(ws.readText("src/config/sections.ts")).toBe(SECTIONS.replace('name: "Headlines"', 'name: "News"'));
+    expect(ws.readText("src/content/issue-april-2026/fsm.mdx")).toBe(ARTICLE.replace('section: "Headlines"', 'section: "News"'));
+    expect(ws.pendingFiles()).toHaveLength(3);
+    expect(defaultCommitMessage(ws.drafts.changes)).toBe("Edited sections");
+    expect(newProblems(ws.baseReader(), ws)).toEqual([]);
+  });
+
+  it("adds sections and numbers them in order, hidden ones last", async () => {
+    const hidden = added("Hidden", "hidden");
+    hidden.section.homepageOrder = -1;
+    await content.saveSections(ws, [hidden, added("First", "first"), ...drafts()]);
+    expect(content.readSections(ws).map((s) => [s.name, s.homepageOrder])).toEqual([
+      ["First", 1],
+      ["Headlines", 2],
+      ["Hidden", -1],
+    ]);
+  });
+
+  it("only removes sections without articles", async () => {
+    await expect(content.saveSections(ws, [added("Other", "other")])).rejects.toThrow(/still has 2 articles/);
+    await content.saveSections(ws, [...drafts(), added("Other", "other")]);
+    await content.saveSections(ws, drafts().slice(0, 1));
+    expect(ws.hasChanges).toBe(false);
+  });
+
+  it("refuses duplicates, changed slugs and incomplete sections", async () => {
+    const [headlines] = drafts();
+    await expect(content.saveSections(ws, [headlines, added("headlines", "x")])).rejects.toThrow(/Two sections are named/);
+    await expect(content.saveSections(ws, [headlines, added("X", "headlines")])).rejects.toThrow(/have the slug/);
+    await expect(content.saveSections(ws, [headlines, added("X", "Bad Slug")])).rejects.toThrow(/must be lowercase/);
+    await expect(content.saveSections(ws, [headlines, added(" ", "x")])).rejects.toThrow(/needs a name/);
+    await expect(content.saveSections(ws, [{ ...headlines, section: { ...headlines.section, slug: "news" } }])).rejects.toThrow(/can't be changed/);
+  });
+
+  it("keeps sections the site's code refers to", async () => {
+    ws.base.text["src/config/sections.ts"].text = SECTIONS.replace("];", '\t{ name: "Photo Essays", slug: "photo-essays", description: "P.", homepageOrder: 2 },\n];');
+    const [headlines, photos] = drafts();
+    await expect(content.saveSections(ws, [headlines])).rejects.toThrow(/can't be removed/);
+    await expect(content.saveSections(ws, [headlines, { ...photos, section: { ...photos.section, name: "Photos" } }])).rejects.toThrow(/can't be renamed/);
+  });
+});

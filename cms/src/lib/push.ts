@@ -26,10 +26,10 @@ export interface PushResult {
   commitUrl: string;
 }
 
-// The only places the CMS writes to: content files, images and the masthead. A
-// bug that tried to write anywhere else (site code, workflows, other config) is
-// refused.
-const WRITABLE_PATH = /^(src\/content\/[^/].*\.(mdx?|json)|src\/assets\/(images|covers)\/[^/].*|src\/config\/masthead\.ts)$/;
+// The only places the CMS writes to: content files, images, the masthead and
+// the sections. A bug that tried to write anywhere else (site code, workflows,
+// other config) is refused.
+const WRITABLE_PATH = /^(src\/content\/[^/].*\.(mdx?|json)|src\/assets\/(images|covers)\/[^/].*|src\/config\/(masthead|sections)\.ts)$/;
 
 // Retries when the branch moves between our check and our ref update.
 const MAX_ATTEMPTS = 3;

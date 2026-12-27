@@ -11,7 +11,7 @@
 import { serializeFrontmatter, splitArticle } from "../repo/frontmatter";
 import { parseMasthead, updateMasthead } from "../repo/masthead";
 import { imageSources, mapImageSources, serializeMdx, type MdxContext, type PMNode } from "../repo/mdx";
-import { parseSections } from "../repo/sections";
+import { inHomepageOrder, isBuiltIn, parseSections, updateSections } from "../repo/sections";
 import {
   CARTOON_IMAGE_EXTENSIONS,
   CARTOON_IMAGES_DIR,
@@ -639,10 +639,81 @@ export async function saveMasthead(ws: Workspace, draft: Masthead) {
 }
 
 // ---------------------------------------------------------------------------
-// Sections (src/config/sections.ts, read-only)
+// Sections (src/config/sections.ts)
 // ---------------------------------------------------------------------------
 
-/** The magazine's sections (for the article editor's section dropdown). */
+/** The magazine's sections. */
 export function readSections(ws: Workspace): Section[] {
   return parseSections(ws.readText(SECTIONS_TS) ?? "");
+}
+
+/** A section as edited. */
+export interface SectionDraft {
+  // The section's saved name, or null for a new one.
+  originalName: string | null;
+  section: Section;
+}
+
+/**
+ * Saves the section list, in the order given (which sets each section's
+ * homepageOrder), keeping the file's comments and formatting. Articles name
+ * their section, so renaming one updates its articles.
+ */
+export async function saveSections(ws: Workspace, drafts: SectionDraft[]) {
+  const saved = readSections(ws);
+  const names = new Set<string>();
+  const slugs = new Set<string>();
+  const renames = new Map<string, string>();
+  let position = 0;
+
+  const edited = drafts.map(({ originalName, section }): Section => {
+    const name = section.name.trim();
+    const description = section.description.trim();
+    const original = saved.find((s) => s.name === originalName);
+    if (!name) throw new ValidationError("Every section needs a name.");
+    if (!description) throw new ValidationError(`"${name}" needs a description.`);
+    if (!SLUG_PATTERN.test(section.slug)) {
+      throw new ValidationError(`The slug for "${name}" must be lowercase letters and numbers joined by single hyphens.`);
+    }
+    if (names.has(name.toLowerCase())) throw new ValidationError(`Two sections are named "${name}".`);
+    if (slugs.has(section.slug)) throw new ValidationError(`Two sections have the slug "${section.slug}".`);
+    names.add(name.toLowerCase());
+    slugs.add(section.slug);
+
+    if (original && original.slug !== section.slug) throw new ValidationError(`The slug for "${original.name}" can't be changed.`);
+    if (original && original.name !== name) {
+      if (isBuiltIn(original)) throw new ValidationError(`"${original.name}" can't be renamed: the site's code refers to it by name.`);
+      renames.set(original.name, name);
+    }
+    return { ...section, name, description, homepageOrder: section.homepageOrder < 0 ? -1 : ++position };
+  });
+
+  const articles = listArticles(ws);
+  for (const section of saved) {
+    if (drafts.some((draft) => draft.originalName === section.name)) continue;
+    if (isBuiltIn(section)) throw new ValidationError(`"${section.name}" can't be removed: the site's code depends on it.`);
+    const count = articles.filter((article) => article.frontmatter?.section === section.name).length;
+    if (count > 0) {
+      throw new ValidationError(`"${section.name}" still has ${count} article${count === 1 ? "" : "s"}. Move them to another section first.`);
+    }
+  }
+
+  await ws.transaction((tx) => {
+    tx.writeText(SECTIONS_TS, updateSections(tx.readText(SECTIONS_TS) ?? "", inHomepageOrder(edited)));
+    for (const { path, frontmatter } of articles) {
+      const name = frontmatter && renames.get(frontmatter.section);
+      if (name) tx.writeText(path, withSection(tx.readText(path)!, name, dirOf(path)));
+    }
+    tx.record({ kind: "sections", id: SECTIONS_TS, action: "edited", slug: "sections", path: SECTIONS_TS });
+  });
+}
+
+/** An article's source with its section changed, and nothing else if possible. */
+function withSection(text: string, section: string, dir: string): string {
+  const line = /^section:[ \t]*(?:"[^"\n]*"|'[^'\n]*'|[^#\n]*?)([ \t]*(?:#.*)?)$/m;
+  const edited = text.replace(line, (_, rest: string) => `section: ${JSON.stringify(section)}${rest}`);
+  const before = splitArticle(text, dir);
+  const after = splitArticle(edited, dir);
+  if (after.frontmatter.section === section && after.body === before.body) return edited;
+  return serializeFrontmatter({ ...before.frontmatter, section }, dir) + before.body;
 }

@@ -807,7 +807,7 @@ a.list-row:hover .list-row-title {
   font-size: 12.5px;
 }
 
-/* An item of an editable list (a masthead role), and a row of
+/* An item of an editable list (a masthead role, a section), and a row of
    inputs and buttons in one. */
 .item-box {
   padding: 10px;
@@ -828,6 +828,17 @@ a.list-row:hover .list-row-title {
 
 .item-row .item-name {
   font-weight: 600;
+}
+
+.item-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.item-fields .field {
+  margin-bottom: 0;
 }
 
 /* A role's people, indented under it. */

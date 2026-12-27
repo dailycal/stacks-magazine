@@ -752,10 +752,17 @@ a.list-row:hover .list-row-title {
   align-items: start;
 }
 
+/* Stays on screen beside the article, and scrolls on its own when it's taller
+   than the space above the push bar. The right padding (offset by the margin)
+   leaves room for the scrollbar and for inputs' focus rings, which the
+   scrolling would otherwise clip. */
 .editor-aside {
   position: sticky;
   top: 24px;
-  padding-left: 28px;
+  max-height: calc(100vh - 24px - var(--pushbar-height));
+  overflow-y: auto;
+  margin-right: -16px;
+  padding: 4px 16px 24px 28px;
   border-left: 1px solid var(--border);
 }
 

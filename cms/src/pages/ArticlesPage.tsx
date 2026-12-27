@@ -46,10 +46,7 @@ export function ArticlesPage() {
   return (
     <div className="page page-wide">
       <div className="page-header">
-        <h1>
-          Articles
-          <span className="page-header-count">Most recently published first</span>
-        </h1>
+        <h1>Articles</h1>
         <Link className="btn btn-primary" to="/articles/new">
           New article
         </Link>
@@ -60,7 +57,7 @@ export function ArticlesPage() {
           className="input"
           type="search"
           style={{ flex: 1, maxWidth: 360 }}
-          placeholder="Search by title, author or section"
+          placeholder="Search"
           value={query}
           onChange={(e) => update({ q: e.target.value })}
         />

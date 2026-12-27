@@ -17,7 +17,7 @@ import {
   verifyToken,
   type Session,
 } from "./lib/auth";
-import { repoConfig, repoFullName } from "./lib/config";
+import { repoConfig } from "./lib/config";
 import { SessionContext } from "./lib/hooks";
 import { workspace } from "./lib/workspace";
 import { Spinner } from "./components/fields";
@@ -157,11 +157,13 @@ function SignInScreen({ initialMessage, onSignedIn }: { initialMessage: string |
       <div className="login-card login-card-wide">
         <img src="/favicon.png" alt="" />
         <h1>Stacks CMS</h1>
-        <p>
-          Edit The Daily Californian's Stacks Magazine. Your changes are committed to{" "}
-          <span className="mono">{repoFullName}</span> as you, using a GitHub token that only you have.
+        <p style={{ textAlign: "left" }}>
+          This content management system is intended only for editors of The Daily Californian. If you are not
+          authorized to use this site, please exit.
         </p>
-
+        <p style={{ textAlign: "left", marginBottom: 6 }}>
+          <strong>Authentication steps:</strong>
+        </p>
         <ol className="login-steps">
           <li>
             <a href={FINE_GRAINED_TOKEN_URL} target="_blank" rel="noreferrer">
@@ -172,10 +174,8 @@ function SignInScreen({ initialMessage, onSignedIn }: { initialMessage: string |
             <em>Only select repositories</em> → <span className="mono">{repoConfig.name}</span>. Leave{" "}
             <strong>Contents</strong> at <em>Read and write</em>, and generate the token.
           </li>
-          <li>
-            If {repoConfig.owner} has to approve tokens, it stays read-only until an owner does.
-          </li>
-          <li>Paste the token below. It's kept in this browser only, and only ever sent to GitHub.</li>
+          <li>Save this token somewhere safe, like a password manager.</li>
+          <li>Paste the token below. It is stored only locally in your browser.</li>
         </ol>
         <p className="hint" style={{ textAlign: "left" }}>
           If <span className="mono">{repoConfig.owner}</span> isn't listed as a resource owner (you're an outside

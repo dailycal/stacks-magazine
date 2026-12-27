@@ -45,7 +45,7 @@ export function PushBar() {
           <div className="pushbar-label">
             Unpushed changes
             <span className="pushbar-count">
-              {count} file{count === 1 ? "" : "s"}, saved in this browser
+              {count} file{count === 1 ? "" : "s"}
             </span>
           </div>
           <button className="btn btn-ghost" onClick={() => setDialog("discard")}>

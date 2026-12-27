@@ -26,3 +26,9 @@
 	font-family: var(--font-sans);
 	font-size: 2rem;
 }
+
+/* Link to the other issues, at the bottom left of the page */
+.issue-page-past {
+	margin: 2rem 0 0;
+	font-family: var(--font-sans);
+}

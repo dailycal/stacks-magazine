@@ -43,7 +43,7 @@ const pastIssues = issues
 		{
 			pastIssues.length > 0 && (
 				<section class="past-issues">
-					<h2 class="past-issues-heading">Past Issues</h2>
+					<h2 class="past-issues-heading" id="past-issues">Past Issues</h2>
 					<div class="issues-grid">
 						{pastIssues.map((issue) => {
 							const dateLabel = formatIssueDate(issue.date);

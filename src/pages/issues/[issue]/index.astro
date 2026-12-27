@@ -5,6 +5,7 @@ import "../../../styles/issue-cover.css";
 import "../../../styles/issue-spread.css";
 import "../../../styles/issue-page.css";
 import { issues } from "../../../lib/issues";
+import { withBase } from "../../../lib/path";
 import { getAllArticles, buildTableOfContents, formatIssueDate, resolveIssueCoverImage } from "../../../lib/issues";
 
 /**
@@ -46,5 +47,9 @@ const dateLabel = formatIssueDate(issueMeta.date);
 			tableOfContents={tableOfContents}
 			printSale="list"
 		/>
+
+		<p class="issue-page-past">
+			<a href={withBase("/issues#past-issues")}>&larr; View past issues</a>
+		</p>
 	</div>
 </PageLayout>

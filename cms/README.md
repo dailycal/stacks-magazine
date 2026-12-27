@@ -17,7 +17,7 @@ It's a separate project from the site, with its own `package.json`, its own Work
 2. They sign in by pasting a GitHub token (see [Signing in](#signing-in)).
 3. They edit content. **Save** stores the change as a draft in their browser (IndexedDB), so it survives reloads, but nobody else sees it.
 4. While drafts exist, a bar at the bottom says **Unpushed changes**.
-   - **Push** lists every file that will be added, modified or deleted and suggests a commit message. It then commits everything to `main` as one commit, `[stacks-cms] <message>`, authored by the editor.
+   - **Push** lists every file that will be added, modified or deleted and suggests a commit message. It then commits everything to `main` as one commit, `[cms] <message>`, authored by the editor.
    - **Discard** throws the drafts away.
 5. The push triggers the site's deploy (Cloudflare Workers Builds), and the site updates a few minutes later.
 

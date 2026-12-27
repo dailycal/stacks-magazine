@@ -66,7 +66,7 @@ export function validatePush(message: string, files: PushFileOp[]) {
 /**
  * Commits a set of changes to the branch.
  * @param github The pushing editor's client.
- * @param message The commit message, without the "[stacks-cms]" prefix.
+ * @param message The commit message, without the "[cms]" prefix.
  * @param files What to change.
  * @returns The new commit.
  * @throws ConflictError, or GitHubError.

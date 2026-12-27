@@ -7,7 +7,7 @@
 import type { ChangeRecord } from "./types";
 
 /** The prefix every CMS commit message gets (added when pushing). */
-export const COMMIT_PREFIX = "[stacks-cms]";
+export const COMMIT_PREFIX = "[cms]";
 
 /**
  * Records a change, merging it with an earlier change to the same entity.

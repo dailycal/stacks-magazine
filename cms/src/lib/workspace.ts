@@ -260,7 +260,7 @@ export class Workspace {
 
   /**
    * Pushes every draft as one commit.
-   * @param message The commit message (without the "[stacks-cms]" prefix).
+   * @param message The commit message (without the "[cms]" prefix).
    * @returns The new commit's URL.
    */
   async push(message: string): Promise<string> {

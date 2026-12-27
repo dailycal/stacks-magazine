@@ -37,7 +37,7 @@ describe("pushChanges", () => {
       { op: "copy", path: "src/assets/images/y.jpg", baseSha: null, sha: "s2" },
     ]);
     expect(result.commitSha).toBe("new-commit");
-    expect(calls).toContain("commit:[stacks-cms] Edited a");
+    expect(calls).toContain("commit:[cms] Edited a");
     const tree = JSON.parse(calls.find((call) => call.startsWith("tree:"))!.slice(5));
     expect(tree).toEqual([
       { path: "src/content/a.mdx", mode: "100644", type: "blob", sha: "new-blob" },

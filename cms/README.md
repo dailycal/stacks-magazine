@@ -1,6 +1,6 @@
 # Stacks CMS
 
-A visual editor for [Stacks](https://stacksmagazine.org/): editors add and edit issues, articles and cartoons in the browser, and the CMS commits their changes to this repo as them. The site then rebuilds as it does for any other push to `main`.
+A visual editor for [Stacks](https://stacksmagazine.org/): editors add and edit issues, articles, cartoons and the masthead in the browser, and the CMS commits their changes to this repo as them. The site then rebuilds as it does for any other push to `main`.
 
 It's served at **[cms.stacksmagazine.org](https://cms.stacksmagazine.org)**, behind Cloudflare Access.
 
@@ -88,13 +88,14 @@ So a change to those styles shows up in the CMS on its next build. If you change
 
 ### Keeping the CMS in sync with the site
 
-The CMS reads all content live from the repo, including the section list (`src/config/sections.ts`). What it has to know in advance is the site's content rules. If any of these change on the site, change the CMS to match:
+The CMS reads all content live from the repo, including the masthead and section list. What it has to know in advance is the site's content rules. If any of these change on the site, change the CMS to match:
 
 | On the site | In the CMS |
 |---|---|
 | Where content and images live, file naming, slugs (README, `src/lib/issues.ts`, `src/lib/cartoons.ts`) | `src/repo/paths.ts`, `src/lib/content.ts` |
 | Article frontmatter fields (`src/content.config.ts`) | `src/repo/types.ts`, `src/repo/frontmatter.ts`, the article editor's sidebar |
 | `issues.json`'s schema (`src/lib/issues.ts`) | `src/repo/types.ts`, `src/lib/content.ts`, the issue editor |
+| The masthead's shape (`src/config/masthead.ts`) | `src/repo/types.ts`, `src/repo/masthead.ts`, the Masthead page |
 | What fails the build | `src/repo/validate.ts` |
 | Article components and their props | `src/repo/mdx.ts`, `src/editor/` |
 | The image optimization settings (`src/pages/editors/image-optimization.astro`) | `src/lib/images.ts` |
@@ -108,10 +109,12 @@ src/
   main.tsx           sign-in and routes
   repo/              the repo's conventions, with no browser dependencies (unit-tested)
     paths.ts           where content lives; repo paths <-> paths written in content files
-    types.ts           content models (articles, issues, cartoons, sections)
+    types.ts           content models (articles, issues, cartoons, masthead, sections)
     frontmatter.ts     article frontmatter read/write, in house style
     mdx.ts             MDX <-> rich text document conversion
-    sections.ts        reading src/config/sections.ts (Babel, no code is run)
+    config-file.ts     reading and editing data in src/config/*.ts (Babel, no code is run)
+    sections.ts        reading src/config/sections.ts
+    masthead.ts        reading and editing src/config/masthead.ts, keeping its comments
     changes.ts         change log and default commit messages
     validate.ts        the site build's content checks, run before pushing
   lib/
@@ -119,7 +122,7 @@ src/
     github.ts          GitHub REST client, bound to the configured repo
     repo.ts            repo snapshots (cached in IndexedDB) and image previews
     workspace.ts       the repo as the editor sees it: snapshot + drafts overlay
-    content.ts         saving/deleting articles, issues, cartoons as file changes
+    content.ts         saving/deleting articles, issues, cartoons, the masthead as file changes
     push.ts            one atomic commit, conflict checks, writable-path allowlist
     diff.ts            line diffs for the push dialog
     images.ts          in-browser image optimization (same as the site's tool)
@@ -133,7 +136,7 @@ vite/site-styles.ts  pulls the site's article CSS into the build
 tests/               vitest unit tests
 ```
 
-The core idea is in `src/lib/workspace.ts`. The browser holds a snapshot of the repo's editable files plus a list of draft file operations: write text, write an upload, copy an existing file, delete. Everything the app shows is the snapshot with the drafts applied. Saving an article, issue or cartoon (`src/lib/content.ts`) is just a set of those file operations, and pushing turns them into one commit (`src/lib/push.ts`).
+The core idea is in `src/lib/workspace.ts`. The browser holds a snapshot of the repo's editable files plus a list of draft file operations: write text, write an upload, copy an existing file, delete. Everything the app shows is the snapshot with the drafts applied. Saving an article, issue, cartoon or the masthead (`src/lib/content.ts`) is just a set of those file operations, and pushing turns them into one commit (`src/lib/push.ts`).
 
 `src/repo/mdx.ts` is what lets the Rich Text and Code tabs agree:
 - Both directions go through the same MDX parser (remark-mdx).
@@ -158,7 +161,8 @@ The core idea is in `src/lib/workspace.ts`. The browser holds a snapshot of the 
 
   Choosing **No issue** files the article under `no-issue/` with its date at the start of the file name, as the site requires. Changing the issue, slug or (for no-issue articles) the date moves the article and its image folder.
 - **Cartoons:** title, slug, cartoonist, date and image. The JSON file and image are named after the slug.
+- **Config → Masthead:** the roles on the About page and who holds them, with an optional link per person. Saving changes only what was edited in `src/config/masthead.ts`, so its comments stay. The masthead's own sections and their headings aren't editable.
 
 Uploaded images are optimized in the browser before they're saved, using the same settings as the site's [image optimization tool](https://stacksmagazine.org/editors/image-optimization): long edge at most 2560px, mozjpeg quality 85 with 4:4:4 color. HEIC photos from iPhones only open in Safari. SVGs are kept as they are.
 
-Site configuration in `src/config/` (sections, the About page) isn't editable in the CMS. The article editor only reads the section list.
+The rest of the site's configuration in `src/config/` isn't editable in the CMS. The article editor only reads the section list.

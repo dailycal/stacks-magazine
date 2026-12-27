@@ -80,6 +80,27 @@ export interface Section {
   customPage?: boolean;
 }
 
+/** A person in the masthead; `url` links their name. */
+export interface MastheadPerson {
+  name: string;
+  url?: string;
+}
+
+/** A role in the masthead, and who holds it. */
+export interface MastheadEntry {
+  role: string;
+  people: MastheadPerson[];
+}
+
+/** A section of the masthead, e.g. Editors. The first has no heading. */
+export interface MastheadSection {
+  heading?: string;
+  entries: MastheadEntry[];
+}
+
+/** src/config/masthead.ts's masthead: its sections by key ("staff", "editors", ...). */
+export type Masthead = Record<string, MastheadSection>;
+
 /** A snapshot of the repo's files the CMS works with, at one commit. */
 export interface RepoSnapshot {
   // The branch head commit the snapshot was taken at.
@@ -91,7 +112,7 @@ export interface RepoSnapshot {
 }
 
 /** The kinds of content a change can be attributed to. */
-export type EntityKind = "article" | "issue" | "cartoon";
+export type EntityKind = "article" | "issue" | "cartoon" | "masthead";
 
 /** What happened to an entity, for the commit message. */
 export type ChangeAction = "added" | "edited" | "deleted";

@@ -220,3 +220,36 @@ describe("saveCartoon", () => {
     ).rejects.toThrow(/not SVG/);
   });
 });
+
+describe("saveMasthead", () => {
+  const MASTHEAD = `export const masthead = {
+  // Staff section
+  staff: {
+    entries: [
+      { role: "Editor", people: [{ name: "Ann" }] },
+    ],
+  },
+};
+`;
+
+  beforeEach(() => {
+    ws.base.text["src/config/masthead.ts"] = { sha: "s-masthead", text: MASTHEAD };
+  });
+
+  it("saves trimmed edits as one change to the file", async () => {
+    await content.saveMasthead(ws, { staff: { entries: [{ role: " Editor ", people: [{ name: "Bea ", url: " https://bea.org" }] }] } });
+    expect(ws.readText("src/config/masthead.ts")).toBe(MASTHEAD.replace('{ name: "Ann" }', '{ name: "Bea", url: "https://bea.org" }'));
+    expect(ws.pendingFiles().map((file) => file.path)).toEqual(["src/config/masthead.ts"]);
+    expect(defaultCommitMessage(ws.drafts.changes)).toBe("Edited masthead");
+    expect(newProblems(ws.baseReader(), ws)).toEqual([]);
+  });
+
+  it("refuses incomplete entries and unsafe links", async () => {
+    const save = (role: string, people: { name: string; url?: string }[]) => content.saveMasthead(ws, { staff: { entries: [{ role, people }] } });
+    await expect(save("", [{ name: "Ann" }])).rejects.toThrow(/role needs a name/);
+    await expect(save("Editor", [{ name: " " }])).rejects.toThrow(/missing a name/);
+    await expect(save("Editor", [])).rejects.toThrow(/at least one person/);
+    await expect(save("Editor", [{ name: "Ann", url: "javascript:alert(1)" }])).rejects.toThrow(/link must start/);
+    expect(ws.hasChanges).toBe(false);
+  });
+});

@@ -148,6 +148,31 @@ h3 {
   font-weight: 600;
 }
 
+/* A dropdown in the nav, and the links in it. */
+.nav-toggle {
+  align-items: center;
+  justify-content: space-between;
+  border-top: none;
+  border-right: none;
+  background: none;
+  font-family: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
+
+.nav-toggle svg {
+  width: 14px;
+  height: 14px;
+}
+
+.nav-toggle[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+
+.nav-sub {
+  padding-left: 26px;
+}
+
 .nav-secondary {
   margin-top: 22px;
   border-top: none;
@@ -780,6 +805,38 @@ a.list-row:hover .list-row-title {
   margin: 8px 0 0;
   color: var(--text-muted);
   font-size: 12.5px;
+}
+
+/* An item of an editable list (a masthead role), and a row of
+   inputs and buttons in one. */
+.item-box {
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.item-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.item-row .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.item-row .item-name {
+  font-weight: 600;
+}
+
+/* A role's people, indented under it. */
+.masthead-people {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  padding-left: 20px;
 }
 
 .alert {

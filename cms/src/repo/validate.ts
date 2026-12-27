@@ -7,6 +7,7 @@
  * dialog only blocks on problems a push would introduce (see newProblems()).
  */
 import { splitArticle } from "./frontmatter";
+import { parseMasthead } from "./masthead";
 import { parseMdx } from "./mdx";
 import {
   CARTOON_IMAGE_EXTENSIONS,
@@ -16,6 +17,7 @@ import {
   DATE_PATTERN,
   ISSUE_DATE_PATTERN,
   ISSUES_JSON,
+  MASTHEAD_TS,
   NO_ISSUE_FOLDER,
   SECTIONS_TS,
   SLUG_PATTERN,
@@ -52,6 +54,7 @@ export function validateRepo(repo: RepoReader): string[] {
   validateIssues(repo, problems);
   validateArticles(repo, problems);
   validateCartoons(repo, problems);
+  validateMasthead(repo, problems);
   return problems;
 }
 
@@ -226,5 +229,14 @@ function validateCartoons(repo: RepoReader, problems: string[]) {
   }
   for (const name of images.keys()) {
     if (!slugs.has(name)) problems.push(`${CARTOON_IMAGES_DIR}/${name}: there's no matching ${CARTOONS_DIR}/${name}.json.`);
+  }
+}
+
+/** Checks that the masthead is there and in the form the About page reads. */
+function validateMasthead(repo: RepoReader, problems: string[]) {
+  try {
+    parseMasthead(repo.readText(MASTHEAD_TS) ?? "");
+  } catch (error) {
+    problems.push(`Couldn't read ${MASTHEAD_TS}: ${(error as Error).message}`);
   }
 }

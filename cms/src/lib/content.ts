@@ -9,6 +9,7 @@
  * article and image of that issue.
  */
 import { serializeFrontmatter, splitArticle } from "../repo/frontmatter";
+import { parseMasthead, updateMasthead } from "../repo/masthead";
 import { imageSources, mapImageSources, serializeMdx, type MdxContext, type PMNode } from "../repo/mdx";
 import { parseSections } from "../repo/sections";
 import {
@@ -21,6 +22,7 @@ import {
   IMAGES_DIR,
   ISSUE_DATE_PATTERN,
   ISSUES_JSON,
+  MASTHEAD_TS,
   SECTIONS_TS,
   SLUG_PATTERN,
   articleBaseName,
@@ -36,7 +38,7 @@ import {
   stripExtension,
   toRepoPath,
 } from "../repo/paths";
-import type { ArticleFrontmatter, Cartoon, ChangeRecord, EntityKind, Issue, PrintSale, Section } from "../repo/types";
+import type { ArticleFrontmatter, Cartoon, ChangeRecord, EntityKind, Issue, Masthead, PrintSale, Section } from "../repo/types";
 import { isUploadSrc, resolveUpload, type UploadRef } from "./uploads";
 import type { Transaction, Workspace } from "./workspace";
 
@@ -591,6 +593,48 @@ export async function deleteCartoon(ws: Workspace, slug: string) {
     tx.delete(path);
     for (const image of cartoonImages(tx, slug)) tx.delete(image);
     tx.record({ kind: "cartoon", id, action: "deleted", slug, path });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Masthead (src/config/masthead.ts)
+// ---------------------------------------------------------------------------
+
+/**
+ * The About page's masthead.
+ * @throws If the file is missing or can't be read.
+ */
+export function readMasthead(ws: Workspace): Masthead {
+  const text = ws.readText(MASTHEAD_TS);
+  if (text === null) throw new Error(`There's no ${MASTHEAD_TS} on this branch.`);
+  return parseMasthead(text);
+}
+
+/** Saves the masthead, keeping the file's comments and formatting. */
+export async function saveMasthead(ws: Workspace, draft: Masthead) {
+  const masthead: Masthead = {};
+  for (const [key, section] of Object.entries(draft)) {
+    const entries = section.entries.map((entry) => {
+      const role = entry.role.trim();
+      if (!role) throw new ValidationError("Every role needs a name.");
+      const people = entry.people.map((person) => {
+        const name = person.name.trim();
+        const url = person.url?.trim();
+        if (!name) throw new ValidationError(`Someone under "${role}" is missing a name.`);
+        if (url && !/^(https?:\/\/|mailto:)\S+$/.test(url)) {
+          throw new ValidationError(`${name}'s link must start with https://, http:// or mailto:.`);
+        }
+        return url ? { name, url } : { name };
+      });
+      if (people.length === 0) throw new ValidationError(`"${role}" needs at least one person.`);
+      return { role, people };
+    });
+    masthead[key] = { ...section, entries };
+  }
+
+  await ws.transaction((tx) => {
+    tx.writeText(MASTHEAD_TS, updateMasthead(tx.readText(MASTHEAD_TS) ?? "", masthead));
+    tx.record({ kind: "masthead", id: MASTHEAD_TS, action: "edited", slug: "masthead", path: MASTHEAD_TS });
   });
 }
 

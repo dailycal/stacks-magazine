@@ -62,10 +62,12 @@ describe("pushChanges", () => {
 });
 
 describe("validatePush", () => {
-  it("only writes content and images", () => {
+  it("only writes content, images and the masthead", () => {
     expect(() => validatePush("m", [write(".github/workflows/ci.yml", null)])).toThrow(/can't write/);
     expect(() => validatePush("m", [write("src/pages/index.astro", null)])).toThrow(/can't write/);
     expect(() => validatePush("m", [write("src/content/../config/x.json", null)])).toThrow(/can't write/);
+    expect(() => validatePush("m", [write("src/config/other.ts", "s")])).toThrow(/can't write/);
     expect(() => validatePush("m", [write("src/content/issues.json", "s")])).not.toThrow();
+    expect(() => validatePush("m", [write("src/config/masthead.ts", "s")])).not.toThrow();
   });
 });

@@ -2,8 +2,9 @@
  * The app shell: sidebar navigation on the left, the current page on the
  * right, and the "Unpushed changes" bar along the bottom when there are drafts.
  */
+import { ChevronRight } from "lucide-react";
 import { useState } from "react";
-import { NavLink, Outlet } from "react-router";
+import { NavLink, Outlet, useLocation } from "react-router";
 import { repoFullName, repoUrl, SITE_URL } from "../lib/config";
 import { useSession, useWorkspace } from "../lib/hooks";
 import { Modal } from "./Modal";
@@ -13,6 +14,11 @@ const NAV = [
   { to: "/issues", label: "Issues" },
   { to: "/articles", label: "Articles" },
   { to: "/cartoons", label: "Cartoons" },
+];
+
+// Pages that edit the site's src/config/ files, under the "Config" dropdown.
+const CONFIG_NAV = [
+  { to: "/masthead", label: "Masthead" },
 ];
 
 export function Layout() {
@@ -35,6 +41,7 @@ export function Layout() {
               {label}
             </NavLink>
           ))}
+          <ConfigNav />
         </nav>
         <nav className="nav nav-secondary">
           <a className="nav-link" href={SITE_URL} target="_blank" rel="noreferrer">
@@ -81,5 +88,25 @@ export function Layout() {
         </Modal>
       )}
     </div>
+  );
+}
+
+/** The sidebar's "Config" dropdown. Starts open on one of its own pages. */
+function ConfigNav() {
+  const { pathname } = useLocation();
+  const [open, setOpen] = useState(() => CONFIG_NAV.some(({ to }) => pathname.startsWith(to)));
+  return (
+    <>
+      <button type="button" className="nav-link nav-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+        Config
+        <ChevronRight aria-hidden />
+      </button>
+      {open &&
+        CONFIG_NAV.map(({ to, label }) => (
+          <NavLink key={to} to={to} className="nav-link nav-sub">
+            {label}
+          </NavLink>
+        ))}
+    </>
   );
 }

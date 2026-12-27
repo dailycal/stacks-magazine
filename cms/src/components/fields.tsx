@@ -1,6 +1,7 @@
 /**
  * Small form building blocks shared by the editors.
  */
+import { ArrowDown, ArrowUp } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 /** A labeled form field. */
@@ -110,4 +111,49 @@ export function FilePicker({
 /** A spinner. */
 export function Spinner() {
   return <span className="spinner" aria-label="Loading" />;
+}
+
+/** Move up, move down and remove buttons for an item of a list. */
+export function ItemButtons<T>({
+  items,
+  index,
+  onChange,
+  label,
+  keep,
+}: {
+  items: T[];
+  index: number;
+  onChange: (items: T[]) => void;
+  label: string;
+  // Why the item can't be removed, if it can't.
+  keep?: string;
+}) {
+  const move = (to: number) => onChange(items.with(index, items[to]).with(to, items[index]));
+  return (
+    <>
+      <button type="button" className="btn btn-sm btn-icon" aria-label={`Move ${label} up`} title="Move up" disabled={index === 0} onClick={() => move(index - 1)}>
+        <ArrowUp />
+      </button>
+      <button
+        type="button"
+        className="btn btn-sm btn-icon"
+        aria-label={`Move ${label} down`}
+        title="Move down"
+        disabled={index === items.length - 1}
+        onClick={() => move(index + 1)}
+      >
+        <ArrowDown />
+      </button>
+      <button
+        type="button"
+        className="btn btn-ghost btn-danger btn-sm"
+        aria-label={`Remove ${label}`}
+        title={keep}
+        disabled={keep !== undefined}
+        onClick={() => onChange(items.toSpliced(index, 1))}
+      >
+        Remove
+      </button>
+    </>
+  );
 }

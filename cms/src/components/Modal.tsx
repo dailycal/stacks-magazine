@@ -13,7 +13,8 @@ interface ModalProps {
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
-  wide?: boolean;
+  // Wider than usual; "extra" for diffs.
+  wide?: boolean | "extra";
   dismissable?: boolean;
 }
 
@@ -36,7 +37,7 @@ export function Modal({ title, onClose, children, footer, wide, dismissable = tr
 
   return createPortal(
     <div className="modal-backdrop" onMouseDown={(e) => dismissable && e.target === e.currentTarget && onClose()}>
-      <div className={`modal${wide ? " modal-wide" : ""}`} role="dialog" aria-modal="true" aria-label={title}>
+      <div className={`modal${wide ? " modal-wide" : ""}${wide === "extra" ? " modal-extra-wide" : ""}`} role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal-header">
           <h2>{title}</h2>
           {dismissable && (

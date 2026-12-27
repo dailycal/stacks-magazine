@@ -17,7 +17,7 @@ It's a separate project from the site, with its own `package.json`, its own Work
 2. They sign in by pasting a GitHub token (see [Signing in](#signing-in)).
 3. They edit content. **Save** stores the change as a draft in their browser (IndexedDB), so it survives reloads, but nobody else sees it.
 4. While drafts exist, a bar at the bottom says **Unpushed changes**.
-   - **Push** lists every file that will be added, modified or deleted and suggests a commit message. It then commits everything to `main` as one commit, `[cms] <message>`, authored by the editor.
+   - **Push** lists every file that will be added, modified or deleted and suggests a commit message. Click a file to see what changed: a diff for text, before and after for images. It then commits everything to `main` as one commit, `[cms] <message>`, authored by the editor.
    - **Discard** throws the drafts away.
 5. The push triggers the site's deploy (Cloudflare Workers Builds), and the site updates a few minutes later.
 
@@ -121,6 +121,7 @@ src/
     workspace.ts       the repo as the editor sees it: snapshot + drafts overlay
     content.ts         saving/deleting articles, issues, cartoons as file changes
     push.ts            one atomic commit, conflict checks, writable-path allowlist
+    diff.ts            line diffs for the push dialog
     images.ts          in-browser image optimization (same as the site's tool)
     uploads.ts         uploaded images before they're saved
     storage.ts         IndexedDB storage for drafts and the snapshot cache

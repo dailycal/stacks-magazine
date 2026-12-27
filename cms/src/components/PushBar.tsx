@@ -1,8 +1,8 @@
 /**
  * The bottom "Unpushed changes" bar, and its Push and Discard dialogs.
  *
- * Push lists every file that will be added, modified or deleted, suggests a
- * commit message from the change log, and commits everything as the signed-in
+ * Push lists every file that will be added, modified or deleted (click one to
+ * see its diff), suggests a commit message from the change log, and commits everything as the signed-in
  * editor. It first runs the site build's content checks (repo/validate.ts),
  * and won't push changes that would break the build.
  */
@@ -14,14 +14,8 @@ import { repoFullName } from "../lib/config";
 import { useWorkspace } from "../lib/hooks";
 import { ConflictError } from "../lib/push";
 import { Spinner } from "./fields";
+import { FileDiffRow } from "./FileDiff";
 import { Modal } from "./Modal";
-
-/** Formats a byte count ("1.2 MB"). */
-export function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-}
 
 export function PushBar() {
   const ws = useWorkspace();
@@ -96,7 +90,7 @@ function PushDialog({ onClose, onPushed }: { onClose: () => void; onPushed: (url
       title="Push changes"
       onClose={onClose}
       dismissable={!busy}
-      wide
+      wide="extra"
       footer={
         <>
           <button className="btn btn-ghost" onClick={onClose} disabled={busy}>
@@ -124,11 +118,7 @@ function PushDialog({ onClose, onPushed }: { onClose: () => void; onPushed: (url
       </p>
       <div className="file-list">
         {files.map((file) => (
-          <div className="file-list-row" key={file.path}>
-            <span className={`badge badge-${file.status}`}>{file.status}</span>
-            <span>{file.path}</span>
-            {file.size !== undefined && <span className="muted">{formatBytes(file.size)}</span>}
-          </div>
+          <FileDiffRow key={file.path} file={file} />
         ))}
       </div>
       <label className="field">

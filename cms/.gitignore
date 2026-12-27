@@ -1,0 +1,9 @@
+# dependencies
+node_modules/
+# build output
+dist/
+# wrangler dev local state
+.wrangler/
+# local overrides for testing against a fork (see README.md)
+.env.local
+.DS_Store

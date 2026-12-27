@@ -15,9 +15,15 @@ npm run preview # serve the built dist/ locally, to check the real production ou
 
 Always `npm run build` before pushing, because the build will fail on content formatting issues (e.g. a bad issue date).
 
-**Deploying** is automatic: every push to `main` is built by Cloudflare Workers Builds, which runs `npm run build` and then `npx wrangler deploy` to publish `dist/` as static assets (configured in [`wrangler.jsonc`](wrangler.jsonc)). Separately, [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs `npm run build` on every push to `main` and every pull request, so a build error shows up as a failed check on GitHub.
+**Deploying** is automatic: every push to `main` is built by Cloudflare Workers Builds, which runs `npm run build` and then `npx wrangler deploy` to publish `dist/` as static assets (configured in [`wrangler.jsonc`](wrangler.jsonc)). Separately, [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs `npm run build` on every push to `main` and every pull request (except ones that only touch the CMS in `cms/`), so a build error shows up as a failed check on GitHub.
 
 Previously, this site was served from `https://dailycal.github.io/stacks-magazine/`. Because of that, `astro.config.mjs`'s `site`/`base` were configured to point to this domain and this subpath. They are changed to the real address/path now that this is in production, but if you ever need to serve the site from a subpath again, set `base` accordingly. Every internal link and asset reference should be built from `withBase()`.
+
+## Editing in the CMS
+
+Most edits don't need any of the steps below: **[cms.stacksmagazine.org](https://cms.stacksmagazine.org)** is a visual editor for issues, articles, cartoons, the masthead, the sections, the navigation and redirects. It follows this README's conventions, optimizes images on upload, checks changes the way the build does, and commits them to `main` as the editor who made them. It lives in [`cms/`](cms/), a separate project with its own Worker, and the site never references it. See [`cms/README.md`](cms/README.md).
+
+The CMS has to know this site's content rules: where files go, frontmatter fields, `issues.json`'s schema, what fails the build, and the article components. **If you change any of them, update the CMS to match** (the table in [`cms/README.md`](cms/README.md#keeping-the-cms-in-sync-with-the-site) says where). Its editor also renders articles with this site's own article CSS, read from `src/styles/` and `src/components/` when the CMS is built. Its CI workflow ([`.github/workflows/cms-ci.yml`](.github/workflows/cms-ci.yml)) runs on content changes too, and round-trips every article through the editor, so a mismatch shows up as a failed check.
 
 ## Adding an article
 
@@ -180,16 +186,16 @@ Cartoons are ordered by `date`; the newest one is what `/sections/editorial-cart
 
 ## Site configuration (`src/config/`)
 
-- **`sections.ts`** — the magazine's sections (Headlines, Essays, etc.). Each has a `name` (must match article frontmatter exactly), `slug` (its URL, `/sections/<slug>`), `description`, and `homepageOrder` (its position in every table of contents, the homepage's "Latest" list and each issue's listing alike; `-1` leaves it off the homepage entirely). Add `customPage: true` for a section that isn't a plain article listing (like Editorial Cartoons) — this excludes it from the generic section-listing page and from being usable as an article's `section`.
+- **`sections.ts`** — the magazine's sections (Headlines, Essays, etc.), also editable in the CMS. Each has a `name` (must match article frontmatter exactly), `slug` (its URL, `/sections/<slug>`), `description`, and `homepageOrder` (its position in every table of contents, the homepage's "Latest" list and each issue's listing alike; `-1` leaves it off the homepage entirely). Add `customPage: true` for a section that isn't a plain article listing (like Editorial Cartoons) — this excludes it from the generic section-listing page and from being usable as an article's `section`.
 - **`issues.json`** — see [Adding an issue](#adding-an-issue) above.
-- **`about.ts`** — the About page's masthead (Staff / Editors / Creative / Credits). Each section is a list of `{ role, people: [{ name, url? }] }` entries; `url` is optional and links the person's name.
+- **`navigation.ts`** — the links in the top bar and mobile menu, also editable in the CMS. `left` and `right` are the two sides of the logo, and each item is a section's `slug`, a `{ label, href }` link, or a dropdown `{ label, href?, items }`. A new section only shows up there once it's added. To give a link an animation, add a `gif`: a path to a file in `public/` (the current ones are in `public/assets/site/animations/`) or a full URL. For a section, that's `{ section: "essays", gif: "/assets/site/animations/essays.gif" }`.
+- **`masthead.ts`** — the About page's masthead (Staff / Editors / Creative / Credits), also editable in the CMS. Each section is a list of `{ role, people: [{ name, url? }] }` entries; `url` is optional and links the person's name.
 
 ## Other configurations
 
-- **Top nav links** are hardcoded as `navLinksLeft`/`navLinksRight` arrays directly in `src/layouts/PageLayout.astro`, along with the Visuals and About dropdowns just below them in the same file. Change them there.
 - **Site-wide SEO defaults** (site name, default description/social image, JSON-LD) live in `src/components/SEO.astro`. Per-page overrides are passed as props from `PageLayout.astro`.
 - **`robots.txt`** (`src/pages/robots.txt.ts`) and the sitemap (via the `@astrojs/sitemap` integration in `astro.config.mjs`) are generated at build time from `site`/`base`, not static files — don't add a `public/robots.txt`.
-- **Redirects** from old URLs (the old stacks.github.io pages, renamed articles, Issue III's November 2026 URLs) are in `public/_redirects`, one `<old path> <new path> 301` per line. Cloudflare applies them before serving any page, and `*` with `:splat` redirects a whole folder. When you rename or move a published page, add a line so old links keep working.
+- **Redirects** from old URLs (the old stacks.github.io pages, renamed articles, Issue III's November 2026 URLs) are in `public/_redirects`, one `<old path> <new path> 301` per line (302 if it's temporary), also editable in the CMS. Cloudflare applies them before serving any page, and `*` with `:splat` redirects a whole folder; keep those at the end of the file. When you rename or move a published page, add a line so old links keep working. The CMS does this for you when you move an article, issue or cartoon there.
 - **RSS feed** (`src/pages/rss.xml.ts`, served at `/rss.xml`) lists every article, newest first, and is rebuilt on every deploy, so a new article shows up in it automatically. Each item's summary is the article's `excerpt` (or `subheadline`), its image the `featuredImage`, and its authors and section come from the frontmatter. Each item is dated midnight Pacific time on its `publishDate`. Cartoons aren't in it.
 - **Fonts and favicon** are static files in `public/fonts/` and `public/favicon.{ico,png}`.
 - **How many articles per section show on the homepage** (currently 3) is `HOMEPAGE_ARTICLES_PER_SECTION` in `src/lib/issues.ts`.

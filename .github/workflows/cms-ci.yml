@@ -1,0 +1,68 @@
+name: CMS CI
+
+# CI for the CMS (cms/): checks that it typechecks, passes its tests and
+# builds. The site's own CI is ci.yml.
+# Deploying is handled by Cloudflare Workers Builds (see cms/wrangler.jsonc),
+# not by this workflow.
+#
+# Also runs when content or the site's article styles change: the CMS's tests
+# round-trip every real article through its editor and run its pre-push
+# checks on the real content, and its build pulls in the site's styles.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "cms/**"
+      - "src/content/**"
+      - "src/assets/**"
+      - "src/config/**"
+      - "src/styles/**"
+      - "src/components/**"
+      - "public/_redirects"
+      - ".github/workflows/cms-ci.yml"
+  pull_request:
+    paths:
+      - "cms/**"
+      - "src/content/**"
+      - "src/assets/**"
+      - "src/config/**"
+      - "src/styles/**"
+      - "src/components/**"
+      - "public/_redirects"
+      - ".github/workflows/cms-ci.yml"
+  # Allow manual runs from the Actions tab
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch or PR supersedes an in-progress run
+concurrency:
+  group: cms-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: cms
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          # Same major version as Cloudflare's build image
+          node-version: 24
+          cache: npm
+          cache-dependency-path: cms/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Test
+        run: npm test
+      - name: Build
+        run: npm run build

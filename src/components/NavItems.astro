@@ -1,0 +1,44 @@
+---
+/**
+ * The links and dropdowns on one side of the logo in the desktop top bar.
+ */
+import { isDropdown, type ResolvedDropdown, type ResolvedLink } from "../lib/navigation";
+
+interface Props {
+  items: (ResolvedLink | ResolvedDropdown)[];
+}
+
+const { items } = Astro.props;
+---
+
+{
+  items.map((item) =>
+    isDropdown(item) ? (
+      // Without a link of its own, a dropdown is click-toggled (see the
+      // script in PageLayout.astro); otherwise it opens on hover.
+      <div class="nav-item-group" data-click-dropdown={item.href === undefined ? "" : undefined}>
+        {item.href === undefined ? (
+          <button
+            type="button"
+            class="nav-item nav-item-parent"
+            aria-haspopup="true"
+            aria-expanded="false"
+          >
+            {item.label}
+          </button>
+        ) : (
+          <a href={item.href} class="nav-item nav-item-parent">{item.label}</a>
+        )}
+        <div class="nav-dropdown" aria-label={`${item.label} submenu`}>
+          {item.items.map((link) => (
+            <a href={link.href} class="nav-item nav-item-sub">{link.label}</a>
+          ))}
+        </div>
+      </div>
+    ) : (
+      <a href={item.href} class="nav-item" data-gif={item.gif}>
+        {item.label}
+      </a>
+    ),
+  )
+}

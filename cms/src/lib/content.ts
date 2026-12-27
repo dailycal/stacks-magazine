@@ -11,7 +11,17 @@
 import { serializeFrontmatter, splitArticle } from "../repo/frontmatter";
 import { parseMasthead, updateMasthead } from "../repo/masthead";
 import { imageSources, mapImageSources, serializeMdx, type MdxContext, type PMNode } from "../repo/mdx";
-import { articleUrl, cartoonUrl, issueUrl, pageUrls } from "../repo/pages";
+import {
+  gifOf,
+  isDropdown,
+  navigationProblems,
+  parseNavigation,
+  sectionOf,
+  sectionsInNavigation,
+  updateNavigation,
+  withGif,
+} from "../repo/navigation";
+import { articleUrl, cartoonUrl, issueUrl, localUrl, pageUrls } from "../repo/pages";
 import {
   isRaw,
   movePage,
@@ -34,6 +44,7 @@ import {
   ISSUE_DATE_PATTERN,
   ISSUES_JSON,
   MASTHEAD_TS,
+  NAVIGATION_TS,
   REDIRECTS_FILE,
   SECTIONS_TS,
   SLUG_PATTERN,
@@ -50,7 +61,7 @@ import {
   stripExtension,
   toRepoPath,
 } from "../repo/paths";
-import type { ArticleFrontmatter, Cartoon, ChangeRecord, EntityKind, Issue, Masthead, PrintSale, Section } from "../repo/types";
+import type { ArticleFrontmatter, Cartoon, ChangeRecord, EntityKind, Issue, Masthead, Navigation, NavItem, NavLink, NavPage, PrintSale, Section } from "../repo/types";
 import { SITE_URL } from "./config";
 import { isUploadSrc, resolveUpload, type UploadRef } from "./uploads";
 import type { Transaction, Workspace } from "./workspace";
@@ -745,6 +756,9 @@ export async function saveSections(ws: Workspace, drafts: SectionDraft[]) {
   for (const section of saved) {
     if (drafts.some((draft) => draft.originalName === section.name)) continue;
     if (isBuiltIn(section)) throw new ValidationError(`"${section.name}" can't be removed: the site's code depends on it.`);
+    if (isInNavigation(ws, section)) {
+      throw new ValidationError(`"${section.name}" is in the top navigation. Remove it there first.`);
+    }
     const count = articles.filter((article) => article.frontmatter?.section === section.name).length;
     if (count > 0) {
       throw new ValidationError(`"${section.name}" still has ${count} article${count === 1 ? "" : "s"}. Move them to another section first.`);
@@ -769,6 +783,51 @@ function withSection(text: string, section: string, dir: string): string {
   const after = splitArticle(edited, dir);
   if (after.frontmatter.section === section && after.body === before.body) return edited;
   return serializeFrontmatter({ ...before.frontmatter, section }, dir) + before.body;
+}
+
+// ---------------------------------------------------------------------------
+// Navigation (src/config/navigation.ts)
+// ---------------------------------------------------------------------------
+
+/**
+ * The links in the site's top bar.
+ * @throws If the file is missing or can't be read.
+ */
+export function readNavigation(ws: Workspace): Navigation {
+  const text = ws.readText(NAVIGATION_TS);
+  if (text === null) throw new Error(`There's no ${NAVIGATION_TS} on this branch.`);
+  return parseNavigation(text);
+}
+
+/** True if a section is in the top bar. */
+export function isInNavigation(ws: Workspace, section: Section): boolean {
+  try {
+    return sectionsInNavigation(readNavigation(ws)).has(section.slug);
+  } catch {
+    return false; // Reported by validate.ts
+  }
+}
+
+/** Saves the top bar's links, keeping the file's comments and formatting. */
+export async function saveNavigation(ws: Workspace, draft: Navigation) {
+  const tidyLink = (link: NavLink): NavLink =>
+    typeof link === "string" ? link : { ...link, label: link.label.trim(), href: localUrl(link.href, SITE_URL) };
+  const tidyItem = (item: NavItem): NavItem => {
+    if (!isDropdown(item)) {
+      const section = sectionOf(item);
+      return withGif(section ?? (tidyLink(item as NavPage) as NavPage), localUrl(gifOf(item), SITE_URL));
+    }
+    const { label, href, items } = item;
+    return { label: label.trim(), ...(href?.trim() && { href: localUrl(href, SITE_URL) }), items: items.map(tidyLink) };
+  };
+  const navigation: Navigation = { left: draft.left.map(tidyItem), right: draft.right.map(tidyItem) };
+  const [problem] = navigationProblems(navigation, readSections(ws));
+  if (problem) throw new ValidationError(problem);
+
+  await ws.transaction((tx) => {
+    tx.writeText(NAVIGATION_TS, updateNavigation(tx.readText(NAVIGATION_TS) ?? "", navigation));
+    tx.record({ kind: "navigation", id: NAVIGATION_TS, action: "edited", slug: "navigation", path: NAVIGATION_TS });
+  });
 }
 
 // ---------------------------------------------------------------------------

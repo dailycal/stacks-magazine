@@ -101,6 +101,38 @@ export interface MastheadSection {
 /** src/config/masthead.ts's masthead: its sections by key ("staff", "editors", ...). */
 export type Masthead = Record<string, MastheadSection>;
 
+/** A page linked from the top bar, other than a section. */
+export interface NavPage {
+  label: string;
+  // A path on the site, or a full URL.
+  href: string;
+}
+
+/** A link in a dropdown: a section's slug, or another page. */
+export type NavLink = string | NavPage;
+
+/** A dropdown in the top bar. With `href`, its label is a link too. */
+export interface NavDropdown {
+  label: string;
+  href?: string;
+  items: NavLink[];
+}
+
+/** A section in the top bar with an animation. Without one, it's just the slug. */
+export interface NavSection {
+  section: string;
+  gif?: string;
+}
+
+/** Something directly in the top bar. `gif` is the URL of an animation. */
+export type NavItem = string | NavSection | (NavPage & { gif?: string }) | NavDropdown;
+
+/** src/config/navigation.ts's navigation: what's on each side of the logo. */
+export interface Navigation {
+  left: NavItem[];
+  right: NavItem[];
+}
+
 /** A snapshot of the repo's files the CMS works with, at one commit. */
 export interface RepoSnapshot {
   // The branch head commit the snapshot was taken at.
@@ -112,7 +144,7 @@ export interface RepoSnapshot {
 }
 
 /** The kinds of content a change can be attributed to. */
-export type EntityKind = "article" | "issue" | "cartoon" | "masthead" | "sections" | "redirects";
+export type EntityKind = "article" | "issue" | "cartoon" | "masthead" | "sections" | "redirects" | "navigation";
 
 /** What happened to an entity, for the commit message. */
 export type ChangeAction = "added" | "edited" | "deleted";

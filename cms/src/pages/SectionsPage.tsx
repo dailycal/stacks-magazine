@@ -5,7 +5,7 @@
 import { inHomepageOrder, isBuiltIn } from "../repo/sections";
 import { slugify } from "../repo/paths";
 import type { Section } from "../repo/types";
-import { listArticles, readSections, saveSections, type SectionDraft } from "../lib/content";
+import { isInNavigation, listArticles, readSections, saveSections, type SectionDraft } from "../lib/content";
 import { useWorkspace } from "../lib/hooks";
 import type { Workspace } from "../lib/workspace";
 import { ConfigEditor } from "../components/ConfigEditor";
@@ -24,7 +24,7 @@ export function SectionsPage() {
       title="Sections"
       read={readDrafts}
       save={saveSections}
-      note="Renaming a section updates its articles. The site's top navigation is set in its code and won't change."
+      note="Renaming a section updates its articles and the top navigation. To add a section to the navigation, use Config → Navigation."
     >
       {(drafts, setDrafts) => (
         <div className="stack">
@@ -61,6 +61,7 @@ function SectionBox({
 
   let keep: string | undefined;
   if (builtIn) keep = "The site's code depends on this section";
+  else if (!isNew && isInNavigation(ws, section)) keep = "Remove it from the navigation first";
   else if (articles > 0) keep = "Move its articles to another section first";
 
   return (

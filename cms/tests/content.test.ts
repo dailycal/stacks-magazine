@@ -3,6 +3,7 @@
  * Workspace, with browser storage mocked out.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { NavItem } from "../src/repo/types";
 
 vi.mock("../src/lib/storage", () => ({
   load: async () => undefined,
@@ -377,5 +378,51 @@ describe("saveRedirects", () => {
     await expect(add("/issues/april-2026/fsm", "/issues/")).rejects.toThrow(/hide the page at \/issues\/april-2026\/fsm\//);
     await expect(add("", "/issues/")).rejects.toThrow(/needs an original path/);
     expect(ws.hasChanges).toBe(false);
+  });
+});
+
+describe("saveNavigation", () => {
+  const NAVIGATION = `export const navigation: Navigation = {
+  // By the logo
+  left: ["headlines"],
+  right: [{ label: "About", href: "/about", items: [{ label: "Issues", href: "/issues" }] }],
+};
+`;
+  beforeEach(() => {
+    ws.base.text["src/config/navigation.ts"] = { sha: "s-nav", text: NAVIGATION };
+  });
+
+  it("saves the links, tidied, and nothing else", async () => {
+    const { left, right } = content.readNavigation(ws);
+    await content.saveNavigation(ws, { left: [...left, { label: " Shop ", href: " https://stacksmagazine.org/shop " }], right });
+    expect(ws.readText("src/config/navigation.ts")).toBe(
+      NAVIGATION.replace('["headlines"]', '["headlines", { label: "Shop", href: "/shop" }]'),
+    );
+    expect(defaultCommitMessage(ws.drafts.changes)).toBe("Edited navigation");
+    expect(newProblems(ws.baseReader(), ws)).toEqual([]);
+  });
+
+  it("adds and removes a section's GIF", async () => {
+    const { right } = content.readNavigation(ws);
+    await content.saveNavigation(ws, { left: [{ section: "headlines", gif: " https://stacksmagazine.org/a.gif " }], right });
+    expect(ws.readText("src/config/navigation.ts")).toBe(
+      NAVIGATION.replace('["headlines"]', '[{ section: "headlines", gif: "/a.gif" }]'),
+    );
+    await content.saveNavigation(ws, { left: [{ section: "headlines", gif: " " }], right });
+    expect(ws.hasChanges).toBe(false);
+  });
+
+  it("refuses links that wouldn't work", async () => {
+    const save = (item: NavItem) => content.saveNavigation(ws, { left: [item], right: [] });
+    await expect(save("nope")).rejects.toThrow(/no section has that slug/);
+    await expect(save({ label: "Empty", items: [] })).rejects.toThrow(/dropdown in the navigation is empty/);
+    await expect(save({ label: "", href: "/about" })).rejects.toThrow(/needs a label/);
+    await expect(save({ label: "X", href: "javascript:alert(1)" })).rejects.toThrow(/must start with/);
+    await expect(save({ section: "headlines", gif: "a.gif" })).rejects.toThrow(/GIF link for "Headlines"/);
+    expect(ws.hasChanges).toBe(false);
+  });
+
+  it("keeps a section that's in it from being removed", async () => {
+    await expect(content.saveSections(ws, [])).rejects.toThrow(/is in the top navigation/);
   });
 });

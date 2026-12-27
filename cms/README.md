@@ -1,6 +1,6 @@
 # Stacks CMS
 
-A visual editor for [Stacks](https://stacksmagazine.org/): editors add and edit issues, articles, cartoons, the masthead, the sections and redirects in the browser, and the CMS commits their changes to this repo as them. The site then rebuilds as it does for any other push to `main`.
+A visual editor for [Stacks](https://stacksmagazine.org/): editors add and edit issues, articles, cartoons, the masthead, the sections, the navigation and redirects in the browser, and the CMS commits their changes to this repo as them. The site then rebuilds as it does for any other push to `main`.
 
 It's served at **[cms.stacksmagazine.org](https://cms.stacksmagazine.org)**, behind Cloudflare Access.
 
@@ -97,6 +97,7 @@ The CMS reads all content live from the repo, including the masthead and section
 | `issues.json`'s schema (`src/lib/issues.ts`) | `src/repo/types.ts`, `src/lib/content.ts`, the issue editor |
 | The masthead's shape (`src/config/masthead.ts`) | `src/repo/types.ts`, `src/repo/masthead.ts`, the Masthead page |
 | The sections' fields (`src/config/sections.ts`), and which ones the site's code refers to by name (`src/components/ArticlePage.astro`) | `src/repo/types.ts`, `src/repo/sections.ts`, the Sections page |
+| The top bar's links (`src/config/navigation.ts`), and how much room it has (`src/styles/page-layout.css`) | `src/repo/types.ts`, `src/repo/navigation.ts`, the Navigation page |
 | Page URLs (`src/pages/`) | `src/repo/pages.ts` |
 | What fails the build | `src/repo/validate.ts` |
 | Article components and their props | `src/repo/mdx.ts`, `src/editor/` |
@@ -111,12 +112,13 @@ src/
   main.tsx           sign-in and routes
   repo/              the repo's conventions, with no browser dependencies (unit-tested)
     paths.ts           where content lives; repo paths <-> paths written in content files
-    types.ts           content models (articles, issues, cartoons, masthead, sections)
+    types.ts           content models (articles, issues, cartoons, masthead, sections, navigation)
     frontmatter.ts     article frontmatter read/write, in house style
     mdx.ts             MDX <-> rich text document conversion
     config-file.ts     reading and editing data in src/config/*.ts (Babel, no code is run)
     sections.ts        reading and editing src/config/sections.ts, keeping its comments
     masthead.ts        reading and editing src/config/masthead.ts, keeping its comments
+    navigation.ts      reading, editing and checking src/config/navigation.ts, keeping its comments
     pages.ts           the site's page URLs
     redirects.ts       reading, editing and checking public/_redirects, keeping its comments
     changes.ts         change log and default commit messages
@@ -126,7 +128,7 @@ src/
     github.ts          GitHub REST client, bound to the configured repo
     repo.ts            repo snapshots (cached in IndexedDB) and image previews
     workspace.ts       the repo as the editor sees it: snapshot + drafts overlay
-    content.ts         saving/deleting articles, issues, cartoons, the masthead, sections, redirects as file changes
+    content.ts         saving/deleting articles, issues, cartoons, the masthead, sections, navigation, redirects as file changes
     push.ts            one atomic commit, conflict checks, writable-path allowlist
     diff.ts            line diffs for the push dialog
     images.ts          in-browser image optimization (same as the site's tool)
@@ -140,7 +142,7 @@ vite/site-styles.ts  pulls the site's article CSS into the build
 tests/               vitest unit tests
 ```
 
-The core idea is in `src/lib/workspace.ts`. The browser holds a snapshot of the repo's editable files plus a list of draft file operations: write text, write an upload, copy an existing file, delete. Everything the app shows is the snapshot with the drafts applied. Saving an article, issue, cartoon, the masthead, the sections or the redirects (`src/lib/content.ts`) is just a set of those file operations, and pushing turns them into one commit (`src/lib/push.ts`).
+The core idea is in `src/lib/workspace.ts`. The browser holds a snapshot of the repo's editable files plus a list of draft file operations: write text, write an upload, copy an existing file, delete. Everything the app shows is the snapshot with the drafts applied. Saving an article, issue, cartoon, the masthead, the sections, the navigation or the redirects (`src/lib/content.ts`) is just a set of those file operations, and pushing turns them into one commit (`src/lib/push.ts`).
 
 `src/repo/mdx.ts` is what lets the Rich Text and Code tabs agree:
 - Both directions go through the same MDX parser (remark-mdx).
@@ -169,8 +171,12 @@ The core idea is in `src/lib/workspace.ts`. The browser holds a snapshot of the 
 - **Config → Sections:** the magazine's sections: name, description, whether each is on the homepage, and their order (which every table of contents follows).
   - Renaming a section updates every article in it. "From the Stacks", "Photo Essays" and "Editorial Cartoons" can't be renamed, because the site's code refers to them.
   - A section's slug is set when it's added and can't change afterwards, so its links keep working.
-  - A section can only be removed once it has no articles.
-  - The site's top navigation is written in `src/layouts/PageLayout.astro`, so it doesn't follow changes made here.
+  - A section can only be removed once it has no articles and isn't in the navigation.
+- **Config → Navigation:** the links in the site's top bar, on each side of the logo, and in its mobile menu. Each is a section, another link, or a dropdown of them.
+  - Sections go by their names, so renaming one updates the navigation. A new section isn't added to it automatically.
+  - A dropdown with a URL is a link that opens on hover; without one it opens when clicked.
+  - The page warns when a side probably won't fit beside the logo on small desktop screens.
+  - A link directly in the bar can have a GIF, which plays when it's hovered over and when the mobile menu opens. It's a link to a file already on the site (in the repo's `public/` folder) or on another site; the CMS doesn't upload it.
 - **Config → Redirects:** old paths and where they lead, from `public/_redirects`. Each is permanent (301) unless **Permanent** is unchecked (302).
   - The file's comments are the group names. Its opening comment isn't shown, and lines that aren't edited stay exactly as they are.
   - Redirects with a `*` or `:placeholder` are kept below all the others, since Cloudflare needs them last. If one is added to an earlier group, it's saved in a "Wildcard redirects" group at the end.

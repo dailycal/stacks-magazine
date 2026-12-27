@@ -61,7 +61,7 @@ function EntryList({ entries, onChange }: { entries: MastheadEntry[]; onChange: 
 /** The people in a role. */
 function PeopleList({ people, onChange }: { people: MastheadPerson[]; onChange: (people: MastheadPerson[]) => void }) {
   return (
-    <div className="masthead-people">
+    <div className="item-list">
       {people.map((person, i) => (
         <div className="item-row" key={i}>
           <input

@@ -859,8 +859,28 @@ a.list-row:hover .list-row-title {
   overflow-wrap: anywhere;
 }
 
-/* A role's people, indented under it. */
-.masthead-people {
+/* A section in the navigation, and the controls to add to it. */
+.nav-section {
+  flex: 1;
+  min-width: 0;
+}
+
+.nav-section .hint {
+  margin-left: 6px;
+}
+
+.nav-add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nav-add .select {
+  width: auto;
+}
+
+/* A role's people or a dropdown's links, indented under it. */
+.item-list {
   display: flex;
   flex-direction: column;
   gap: 6px;

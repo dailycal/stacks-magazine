@@ -50,6 +50,8 @@ function describe(change: ChangeRecord): string {
       return `${verb} sections`;
     case "redirects":
       return `${verb} redirects`;
+    case "navigation":
+      return `${verb} navigation`;
   }
 }
 

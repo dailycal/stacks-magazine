@@ -20,6 +20,7 @@ const NAV = [
 const CONFIG_NAV = [
   { to: "/masthead", label: "Masthead" },
   { to: "/sections", label: "Sections" },
+  { to: "/navigation", label: "Navigation" },
   { to: "/redirects", label: "Redirects" },
 ];
 

@@ -9,6 +9,7 @@
 import { splitArticle } from "./frontmatter";
 import { parseMasthead } from "./masthead";
 import { parseMdx } from "./mdx";
+import { navigationProblems, parseNavigation } from "./navigation";
 import { pageUrls } from "./pages";
 import {
   CARTOON_IMAGE_EXTENSIONS,
@@ -19,6 +20,7 @@ import {
   ISSUE_DATE_PATTERN,
   ISSUES_JSON,
   MASTHEAD_TS,
+  NAVIGATION_TS,
   NO_ISSUE_FOLDER,
   REDIRECTS_FILE,
   SECTIONS_TS,
@@ -59,6 +61,7 @@ export function validateRepo(repo: RepoReader): string[] {
   validateArticles(repo, problems);
   validateCartoons(repo, problems);
   validateMasthead(repo, problems);
+  validateNavigation(repo, problems);
   problems.push(...redirectProblems(parseRedirects(repo.readText(REDIRECTS_FILE) ?? ""), pageUrls(repo)));
   return problems;
 }
@@ -243,5 +246,15 @@ function validateMasthead(repo: RepoReader, problems: string[]) {
     parseMasthead(repo.readText(MASTHEAD_TS) ?? "");
   } catch (error) {
     problems.push(`Couldn't read ${MASTHEAD_TS}: ${(error as Error).message}`);
+  }
+}
+
+/** Checks that the navigation only lists sections that exist (src/lib/navigation.ts). */
+function validateNavigation(repo: RepoReader, problems: string[]) {
+  try {
+    const sections = parseSections(repo.readText(SECTIONS_TS) ?? "");
+    problems.push(...navigationProblems(parseNavigation(repo.readText(NAVIGATION_TS) ?? ""), sections));
+  } catch (error) {
+    problems.push(`Couldn't read ${NAVIGATION_TS}: ${(error as Error).message}`);
   }
 }

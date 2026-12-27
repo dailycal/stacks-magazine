@@ -27,9 +27,9 @@ export interface PushResult {
 }
 
 // The only places the CMS writes to: content files, images, the masthead,
-// the sections and the redirects. A bug that tried to write anywhere else (site code, workflows,
+// the navigation, the sections and the redirects. A bug that tried to write anywhere else (site code, workflows,
 // other config) is refused.
-const WRITABLE_PATH = /^(src\/content\/[^/].*\.(mdx?|json)|src\/assets\/(images|covers)\/[^/].*|src\/config\/(masthead|sections)\.ts|public\/_redirects)$/;
+const WRITABLE_PATH = /^(src\/content\/[^/].*\.(mdx?|json)|src\/assets\/(images|covers)\/[^/].*|src\/config\/(masthead|navigation|sections)\.ts|public\/_redirects)$/;
 
 // Retries when the branch moves between our check and our ref update.
 const MAX_ATTEMPTS = 3;

@@ -21,7 +21,7 @@ Previously, this site was served from `https://dailycal.github.io/stacks-magazin
 
 ## Editing in the CMS
 
-Most edits don't need any of the steps below: **[cms.stacksmagazine.org](https://cms.stacksmagazine.org)** is a visual editor for issues, articles, cartoons, the masthead, the sections and redirects. It follows this README's conventions, optimizes images on upload, checks changes the way the build does, and commits them to `main` as the editor who made them. It lives in [`cms/`](cms/), a separate project with its own Worker, and the site never references it. See [`cms/README.md`](cms/README.md).
+Most edits don't need any of the steps below: **[cms.stacksmagazine.org](https://cms.stacksmagazine.org)** is a visual editor for issues, articles, cartoons, the masthead, the sections, the navigation and redirects. It follows this README's conventions, optimizes images on upload, checks changes the way the build does, and commits them to `main` as the editor who made them. It lives in [`cms/`](cms/), a separate project with its own Worker, and the site never references it. See [`cms/README.md`](cms/README.md).
 
 The CMS has to know this site's content rules: where files go, frontmatter fields, `issues.json`'s schema, what fails the build, and the article components. **If you change any of them, update the CMS to match** (the table in [`cms/README.md`](cms/README.md#keeping-the-cms-in-sync-with-the-site) says where). Its editor also renders articles with this site's own article CSS, read from `src/styles/` and `src/components/` when the CMS is built. Its CI workflow ([`.github/workflows/cms-ci.yml`](.github/workflows/cms-ci.yml)) runs on content changes too, and round-trips every article through the editor, so a mismatch shows up as a failed check.
 

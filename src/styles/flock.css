@@ -11,7 +11,7 @@
 }
 
 html { background: #010102; color-scheme: dark; scroll-behavior: smooth }
-html:has(.cinema:target) { scroll-behavior: auto }
+html:has(.cinema:target, .sacramento:target) { scroll-behavior: auto }
 body {
   --ink: #040404;
   --paper: #f4f4ee;
@@ -301,7 +301,28 @@ body {
   background: linear-gradient(90deg, transparent 42%, #040404f5 62%, var(--ink) 74%),
     linear-gradient(0deg, var(--ink), transparent 18%, transparent 87%, var(--ink));
 }
-.flag .voice, .pole .voice { margin-block: 55svh; width: min(32vw, 27rem) }
+.flag .voice, .pole .voice { width: min(32vw, 27rem) }
+
+/* Read these two paragraphs together. Only the photograph changes. */
+.sacramento.synced {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  isolation: isolate;
+}
+.sacramento.synced .cinema { display: contents }
+.sacramento.synced .still {
+  grid-area: 1 / 1 / span var(--count);
+  background: var(--ink);
+}
+.sacramento.synced .pole .still { opacity: 0; transition: opacity .4s ease-in-out }
+.sacramento.synced .pole.current .still { opacity: 1 }
+.sacramento.synced .voice { grid-area: var(--row) / 1; z-index: 1 }
+.sacramento.synced .flag .voice { margin-bottom: 0 }
+.sacramento.synced .pole .voice { margin-top: 1.32em }
+@media (min-width: 741px) and (prefers-reduced-motion: no-preference) and (min-height: 481px) {
+  .sacramento:not(.synced) .still { height: min(64svh, 48vw) }
+  .sacramento:not(.synced) .voice { margin-block: 1.32em }
+}
 .culley picture { display: block; width: 100%; height: 100% }
 .culley .still img { object-position: 48% 19% }
 .culley .still::after {
@@ -358,7 +379,8 @@ body {
 
 @media (prefers-reduced-motion: no-preference) and (min-width: 741px) and (min-height: 481px) {
   @supports (animation-timeline: view()) {
-    .cinema { view-timeline: --scene block }
+    .cinema, .sacramento.synced { view-timeline: --scene block }
+    .sacramento.synced .cinema { view-timeline-name: none }
     .still img {
       animation: still-focus linear both;
       animation-timeline: --scene;
@@ -495,7 +517,10 @@ body {
   .subject { top: 50%; translate: -50% -50%; mask-image: linear-gradient(transparent, #000 15% 78%,transparent) }
   .nomark img { object-position: 28% 50% }
   .nomark .still::after { background: linear-gradient(90deg, transparent 20%, #040404f0 58%) }
-  .pole .still img, .flag .still img { object-fit: contain }
+  .sacramento.synced .still {
+    height: min(100svh, 85vw);
+    top: max(0px, 50svh - 42.5vw);
+  }
   .cinema .still { display: flex; align-items: center }
   .cinema .voice { margin-block: 38svh }
   .culley .still { height: min(100svh, 116vw) }
@@ -549,6 +574,14 @@ body {
     padding: 2rem var(--margin) 0;
   }
   .cinema + .cinema { margin-top: var(--space) }
+  .sacramento.synced { --photo-height: 48svh }
+  .sacramento.synced .still {
+    height: var(--photo-height);
+    z-index: 2;
+    box-shadow: 0 10px 12px var(--ink);
+  }
+  .sacramento.synced .voice { padding-block: 0; box-shadow: none }
+  .sacramento.synced .flag .voice { margin-top: calc(var(--photo-height) + 1.32em) }
   .split, .beat, .records.synced {
     display: block;
     padding-inline: var(--margin);

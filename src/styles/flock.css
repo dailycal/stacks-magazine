@@ -1,0 +1,658 @@
+@font-face {
+  font-family: Plex;
+  src: url('/assets/flock/fonts/ibm-plex-mono-latin-500-normal.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: Inter;
+  font-weight: 100 900;
+  src: url('/assets/flock/fonts/inter-latin-wght-normal.woff2') format('woff2');
+  font-display: swap;
+}
+
+html { background: #010102; color-scheme: dark; scroll-behavior: smooth }
+html:has(.cinema:target) { scroll-behavior: auto }
+body {
+  --ink: #040404;
+  --paper: #f4f4ee;
+  --yellow: #f9ec18;
+  --sans: Inter, Helvetica, Arial, sans-serif;
+  --margin: clamp(1.35rem, 6.7vw, 9rem);
+  --edge: clamp(1.35rem, 4.1vw, 5rem);
+  --space: clamp(2.5rem, 7svh, 5rem);
+  color: var(--paper);
+  background: var(--ink);
+}
+.watchmen {
+  font: clamp(1.17rem, 1.47vw, 1.375rem)/1.63 Georgia, 'Times New Roman', serif;
+  -webkit-font-smoothing: antialiased;
+}
+.watchmen *, .watchmen *::before, .watchmen *::after { box-sizing: border-box }
+.watchmen :is(h1, p, figure, blockquote) { margin: 0 }
+.watchmen p { text-wrap: pretty }
+.watchmen p + p { margin-top: 1.32em }
+.watchmen button {
+  appearance: none;
+  background: none;
+  color: inherit;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+}
+.watchmen a { text-decoration: none }
+.watchmen p a { color: var(--yellow); font-weight: bold }
+.watchmen :is(a, button):hover { color: var(--yellow) }
+.watchmen :focus-visible { outline: 2px solid var(--yellow); outline-offset: 5px }
+.watchmen ::selection { color: black; background-color: var(--yellow) }
+.watchmen .micro {
+  font: 500 .77rem/1.4 Plex, monospace;
+  text-transform: uppercase;
+  letter-spacing: .09em;
+  text-decoration: none;
+}
+.mast, .end {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr auto 1fr;
+  padding-inline: var(--edge);
+  background: #010102;
+}
+.mast {
+  position: absolute;
+  top: 0;
+  z-index: 3;
+  width: 100%;
+  height: clamp(4.1rem, 8.5svh, 5.3rem);
+  border-bottom: 1px solid #ffffff29;
+}
+.wordmark { width: clamp(112px, 9.4vw, 142px) }
+.wordmark img { width: 100%; height: auto }
+.mast .folio-link, .mast .share, .cover .start {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  justify-self: start;
+}
+.watchmen svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round }
+.mast .share, .end a:last-child { justify-self: end }
+#share-options {
+  position: absolute;
+  inset: 4rem var(--edge) auto auto;
+  margin: 0;
+  padding: .45rem 1rem;
+  background: #151715;
+  border: 1px solid #ffffff45;
+  font: 500 .9rem/1.5 var(--sans);
+}
+#share-options > :not([hidden]) { display: block; text-decoration: none; padding-block: .6rem; min-width: 9rem; text-align: left }
+.read-progress {
+  position: fixed;
+  z-index: 5;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--yellow);
+  transform-origin: left;
+  transform: scaleX(0);
+  pointer-events: none;
+}
+
+/* The opening photograph stays in place through the first two paragraphs. */
+.watchmen article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  isolation: isolate;
+}
+.cover-track { grid-area: 1 / 1 / 3 / 2 }
+.cover-picture {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  align-self: start;
+  overflow: hidden;
+  background: #010102;
+}
+/* The print designer rotated and cropped the same photograph. Anchor the
+   full frame to the print crop so both silhouettes coincide as they fade. */
+.subject {
+  position: absolute;
+  left: 78%;
+  top: -6%;
+  translate: -50% 0;
+  height: min(118svh, 83vw);
+  aspect-ratio: 938 / 2020;
+  isolation: isolate;
+}
+.subject .cover-photo {
+  position: absolute;
+  top: -4.04%;
+  left: -109.68%;
+  width: 372.4%;
+  max-width: none;
+  transform-origin: top left;
+  rotate: 1.9deg;
+  opacity: var(--photo, 0);
+}
+.print-climber {
+  width: 100%;
+  height: 100%;
+  opacity: calc(1 - var(--photo, 0));
+  mix-blend-mode: plus-lighter;
+}
+/* Keep the redaction above both layers throughout the cover crossfade. */
+.subject::after {
+  content: "";
+  position: absolute;
+  left: 48%;
+  top: 27%;
+  width: 14%;
+  height: 2.2%;
+  background: #000;
+  pointer-events: none;
+}
+.cover-picture::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #010102 0%, #010102fa 32%, transparent 60%),
+    linear-gradient(0deg, #010102 0%, transparent 22%);
+}
+.cover {
+  grid-area: 1 / 1;
+  position: relative;
+  min-height: 100svh;
+  padding: max(6rem, 11svh) var(--margin) max(5.6rem, 10svh);
+  display: flex;
+  align-items: center;
+}
+.cover-type { display: flow-root }
+.cover h1 {
+  font: 900 clamp(3rem, min(8.2vw, 14svh), 11.9rem)/.94 var(--sans);
+  text-transform: uppercase;
+  color: var(--yellow);
+  letter-spacing: -.069em;
+  margin-left: -.04em;
+}
+.cover .deck {
+  margin-top: clamp(1.4rem, 3.4svh, 2.75rem);
+  font: 570 clamp(1.25rem, 1.8vw, 2rem)/1.29 var(--sans);
+  max-width: min(22em, 42vw);
+  text-wrap: balance;
+  letter-spacing: -.027em;
+}
+.byline {
+  display: flex;
+  align-items: center;
+  margin-top: clamp(1.4rem, 3.2svh, 2.5rem);
+  font: 430 clamp(.88rem, 1.06vw, 1.1rem)/1.35 var(--sans);
+  letter-spacing: -.01em;
+}
+.byline strong { font-weight: 680 }
+.byline .staff { color: #c2c2bf }
+.byline time {
+  color: #c2c2bf;
+  margin-left: 1.1em;
+  padding-left: 1.1em;
+  border-left: 1px solid #ffffff55;
+}
+.cover-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: absolute;
+  bottom: 3.6svh;
+  left: var(--margin);
+  right: var(--edge);
+}
+.cover .start { font-size: .71rem; letter-spacing: .14em }
+.start svg { color: var(--yellow); transition: translate .2s }
+.start:hover svg { translate: 0 4px }
+.credit {
+  font: 440 .75rem/1.4 var(--sans);
+  color: #c3c4bf;
+  text-shadow: 0 1px 4px #000;
+}
+.cover-foot .credit {
+  text-align: right;
+  line-height: 1.55;
+  position: relative;
+  isolation: isolate;
+  color: #e8e8e5;
+}
+.cover-foot .credit::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -1.8em -1.5em;
+  background: radial-gradient(ellipse, #000d 28%, #0009 44%, transparent 75%);
+}
+.cover-foot .credit a { display: block }
+.opening {
+  scroll-margin-top: 12svh;
+  grid-area: 2 / 1;
+  position: relative;
+  align-self: center;
+  margin: 18svh 0 27svh var(--margin);
+  width: min(41vw, 36rem);
+  font-size: 1.06em;
+}
+.opening p:first-child::first-letter {
+  float: left;
+  font: 400 3.95em/.86 Georgia, serif;
+  margin: .08em .11em 0 0;
+  color: var(--yellow);
+}
+.report { position: relative; display: flow-root; background: var(--ink) }
+.prose {
+  max-width: 32em;
+  width: calc(100% - var(--margin) * 2);
+  margin: var(--space) auto;
+}
+.watchmen mark { background: none; color: var(--yellow) }
+.watchmen blockquote {
+  margin: 2.25em 0;
+  font: inherit;
+  font-weight: bold;
+  border-left: 3px solid var(--yellow);
+  padding-left: 1em;
+}
+.watchmen blockquote:last-child { margin-bottom: 0 }
+/* Keep the narrator’s short asides within the original measure. */
+.prose p:has(> em:only-child), .prose p:has(> strong:only-child) {
+  margin-top: 1.75em;
+}
+.prose p:has(> em:only-child) + p:has(> strong:only-child) { margin-top: .75em }
+.prose p > strong:only-child { color: var(--yellow) }
+
+/* Full-screen stills, followed by portrait media alongside the reporting. */
+.cinema {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.cinema > * { grid-area: 1 / 1 }
+.still {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100svh;
+  overflow: hidden;
+}
+.still img { width: 100%; height: 100%; object-fit: cover }
+.still::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 28%, #040404d9 56%, #040404f5 100%),
+    linear-gradient(0deg, var(--ink), transparent 18%, transparent 85%, var(--ink));
+}
+.still .credit { position: absolute; z-index: 1; bottom: 4svh; left: var(--edge) }
+.cinema .voice {
+  position: relative;
+  align-self: center;
+  justify-self: end;
+  width: min(37vw, 29rem);
+  margin: 46svh var(--margin) 43svh 0;
+}
+.flag .still img { object-position: 55% 57%; width: 75% }
+.pole .still img { width: 74%; object-position: 50% 34% }
+.flag .still::after, .pole .still::after {
+  background: linear-gradient(90deg, transparent 42%, #040404f5 62%, var(--ink) 74%),
+    linear-gradient(0deg, var(--ink), transparent 18%, transparent 87%, var(--ink));
+}
+.flag .voice, .pole .voice { margin-block: 55svh; width: min(32vw, 27rem) }
+.culley picture { display: block; width: 100%; height: 100% }
+.culley .still img { object-position: 48% 19% }
+.culley .still::after {
+  background: linear-gradient(90deg, #040404fa, #040404e6 30%, #040404ba 42%, transparent 56%),
+    linear-gradient(0deg, var(--ink), transparent 18%, transparent 90%, #04040466 96%, var(--ink));
+}
+.culley .voice {
+  justify-self: start;
+  margin: 28svh 0 46svh var(--margin);
+}
+.culley blockquote { margin: 0 }
+@media (min-width: 741px) {
+  .culley .credit { left: auto; right: var(--edge) }
+}
+.split, .beat {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7vw;
+  margin: var(--space) auto;
+  width: min(88%, 80rem);
+  align-items: start;
+}
+.split .voice {
+  padding-block: min(14svh, 7rem);
+  align-self: center;
+  max-width: 26em;
+}
+.portrait {
+  position: sticky;
+  top: 10svh;
+  display: grid;
+  justify-items: center;
+  gap: .8rem;
+}
+.portrait > :is(video, img), .clips video {
+  width: auto;
+  height: auto;
+  max-height: 75svh;
+  max-width: 100%;
+}
+.portrait video { background: black; aspect-ratio: 9/16 }
+/* Reserve the lazy portrait's height when readers jump to a later passage. */
+.portrait > img { width: 100%; object-fit: contain }
+.researcher .portrait { grid-area: 1 / 2 }
+.researcher .voice { justify-self: end }
+.clips {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .7rem;
+  max-width: calc(84.375svh + .7rem);
+}
+.fire { grid-template-columns: 1.5fr 1fr }
+.fire .portrait { top: max(10svh, calc(50svh - 21vw)) }
+
+@media (prefers-reduced-motion: no-preference) and (min-width: 741px) and (min-height: 481px) {
+  @supports (animation-timeline: view()) {
+    .cinema { view-timeline: --scene block }
+    .still img {
+      animation: still-focus linear both;
+      animation-timeline: --scene;
+    }
+    @keyframes still-focus {
+      from { scale: 1; opacity: .2 }
+      30%, 75% { opacity: 1 }
+      to { scale: 1.07; opacity: .2 }
+    }
+  }
+}
+
+/* The pages share a sticky reading area. Without JS each page travels with its text. */
+.records {
+  /* Keep the scan centered without reserving a full screen between paragraphs. */
+  --sheet-height: min(80svh, clamp(30rem, 42vw, 37rem));
+  margin-block: var(--space);
+}
+.beat { margin-block: 0; grid-template-columns: 1.12fr 1fr }
+.sheet {
+  position: sticky;
+  align-self: start;
+  top: calc((100svh - var(--sheet-height)) / 2);
+  height: var(--sheet-height);
+  display: grid;
+  align-items: center;
+}
+.sheet .document { text-decoration: none; width: 100%; display: block }
+.document-title, .document-link {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.document-title { margin-bottom: 1rem }
+.document-title span:last-child { color: var(--yellow) }
+.sheet .document-link { margin-top: 1rem; font-size: .69rem; color: #bbbdb7 }
+.document:hover .document-link { color: var(--yellow) }
+.paper {
+  position: relative;
+  display: block;
+  background: white;
+  overflow: hidden;
+  aspect-ratio: 1.35;
+  max-height: min(68svh, 80svh - 4.5rem);
+}
+.scan {
+  position: absolute;
+  display: block;
+  top: 50%;
+  left: -9%;
+  width: 118%;
+  transform: translateY(calc(0% - var(--center)));
+}
+.scan img { width: 100% }
+.scan i {
+  position: absolute;
+  background: var(--yellow);
+  mix-blend-mode: multiply;
+  transform-origin: left;
+  transition: transform .46s ease-out;
+}
+.step {
+  align-self: center;
+  padding-block: var(--space);
+  min-height: var(--sheet-height);
+  align-content: center;
+}
+.step strong { color: var(--yellow) }
+.records.synced {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  column-gap: 7vw;
+  padding-inline: max(6%, (100% - 80rem) / 2);
+}
+.synced .beat { display: contents }
+.synced .sheet {
+  grid-area: 1 / 1 / span var(--count);
+  transition: opacity .33s, visibility .33s, translate .33s;
+}
+.synced .step { grid-column: 2 }
+.synced .beat:not(.current) .sheet { opacity: 0; visibility: hidden; translate: 0 14px }
+.synced:not(.in-view) .scan i, .synced .beat:not(.current) .scan i { transform: scaleX(0); transition: none }
+/* At the close, the scans recede. The final answer stands on its own. */
+.ruling { margin-bottom: 0 }
+.ruling .paper { background: #000 }
+.ruling .scan img { filter: grayscale(1) invert(1) brightness(.64) }
+.ruling .document { max-width: 30rem; margin: auto }
+.ruling .document-title, .ruling .document-link { color: #aaa }
+.ruling .step blockquote, .closing .last-word blockquote {
+  padding: 0;
+  border: 0;
+}
+.ruling .step blockquote { margin-top: 1.5em }
+.closing { display: flow-root }
+.closing .prose { margin-block: var(--space) 0 }
+.last-word {
+  margin: 1.32em auto 0;
+  padding-bottom: clamp(4rem, 14svh, 11rem);
+  width: min(32em, 100% - 2 * var(--margin));
+}
+.closing .last-word blockquote { margin: 0 }
+.last-word em { color: var(--yellow); font-style: inherit }
+.last-word details { margin-top: 2rem }
+.last-word summary {
+  width: fit-content;
+  color: #b5b5b5;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+  padding-block: .7rem;
+}
+.last-word summary::-webkit-details-marker { display: none }
+.last-word summary::after { content: "+"; font-size: 1.3em; color: var(--yellow) }
+.last-word details[open] summary::after { content: "−" }
+.last-word summary:hover { color: var(--paper) }
+.last-word .sheet { position: static; height: auto; background: none; box-shadow: none; margin-top: 1rem }
+.last-word .document-title { display: none }
+.last-word .paper { aspect-ratio: 2.1 }
+.end { padding-block: 3.5rem }
+
+@media (max-width: 1000px) {
+  .watchmen { font-size: 1.14rem }
+  .cover .deck { font-size: 1.24rem }
+  .cover h1 { font-size: min(7.9vw, 13svh) }
+  .sheet .micro { font-size: .65rem }
+  .sheet .document-title { letter-spacing: .035em }
+  .sheet .paper { aspect-ratio: 1.07 }
+  .flag .still img { object-position: 52% 55% }
+  .flag .voice, .pole .voice { width: 34vw }
+}
+
+@media (min-width: 741px) and (max-aspect-ratio: 6/5) {
+  .subject { top: 50%; translate: -50% -50%; mask-image: linear-gradient(transparent, #000 15% 78%,transparent) }
+  .nomark img { object-position: 28% 50% }
+  .nomark .still::after { background: linear-gradient(90deg, transparent 20%, #040404f0 58%) }
+  .pole .still img, .flag .still img { object-fit: contain }
+  .cinema .still { display: flex; align-items: center }
+  .cinema .voice { margin-block: 38svh }
+  .culley .still { height: min(100svh, 116vw) }
+  .culley .still img { object-position: 54% center }
+  .culley .voice { margin-top: min(24svh, 31vw) }
+}
+@media (max-width: 740px) {
+  .watchmen { font-size: clamp(1.1rem, 4.8vw, 1.24rem); line-height: 1.57 }
+  .mast { height: 3.75rem }
+  .mast .micro, .end .micro { font-size: .655rem; letter-spacing: .045em; gap: .42rem }
+  .wordmark { width: 95px }
+  .mast svg { width: 17px }
+  .cover { align-items: end; padding: 44svh var(--margin) max(5.5rem, 10.3svh) }
+  .cover-type { position: relative; isolation: isolate; width: 100% }
+  .cover-type::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -14svh calc(-1 * var(--margin)) -13svh;
+    background: linear-gradient(transparent, #010102ed 23%, #010102 36% 90%, transparent);
+  }
+  .subject { height: min(85svh, 193vw); left: 53%; top: -2% }
+  .cover-picture::after { background: linear-gradient(transparent 40%, #010102 65%) }
+  .cover h1 { font-size: min(13.85vw, 8.25svh); line-height: .97 }
+  .cover .deck { margin-top: 1rem; max-width: 21em; font-size: clamp(1.08rem, 4.65vw, 1.42rem); text-wrap: pretty }
+  .byline { margin-top: 1.2rem; font-size: .82rem }
+  .cover-foot { bottom: 2svh; right: var(--margin); text-shadow: 0 1px 4px black }
+  .cover .start { font-size: .62rem; gap: .6rem }
+  .start svg { height: 21px }
+  .credit { font-size: .68rem }
+  .cover-foot .credit { font-size: clamp(.585rem, 2.65vw, .7rem) }
+  .opening {
+    background: #010102;
+    width: 100%;
+    margin: 39svh 0 0;
+    box-shadow: 0 -2.5rem 2.5rem #010102;
+    padding: 3rem var(--margin) var(--space);
+    font-size: 1em;
+  }
+  .cinema { display: block }
+  .cinema .still { height: 55svh }
+  .still img { object-position: 28% 50% }
+  .pole .still img, .flag .still img { width: 100%; object-position: center }
+  .still .credit { bottom: 8%; left: var(--margin) }
+  .cinema .still::after { background: linear-gradient(to top, var(--ink) 1%, transparent 25%) }
+  .cinema .voice {
+    margin: 0;
+    width: 100%;
+    background: var(--ink);
+    box-shadow: 0 -12px 20px var(--ink);
+    padding: 2rem var(--margin) 0;
+  }
+  .cinema + .cinema { margin-top: var(--space) }
+  .split, .beat, .records.synced {
+    display: block;
+    padding-inline: var(--margin);
+    width: 100%;
+  }
+  /* In the single column the narrative continues directly below each visual. */
+  .split, .records { margin-bottom: 0 }
+  .report > :is(.cinema, .split, .records) + .prose, .closing .prose { margin-top: 1.32em }
+  .split .voice { margin: auto; padding: 1rem 0 0 }
+  .portrait, .sheet {
+    background: var(--ink);
+    box-shadow: 0 12px 14px var(--ink);
+    z-index: 1;
+  }
+  .portrait, .fire .portrait {
+    top: 0;
+    padding: 2svh 0 1rem;
+    gap: .5rem;
+  }
+  .portrait > :is(video, img), .clips video { max-height: 48svh }
+  .clips { max-width: calc(54svh + .7rem) }
+  .sheet { top: 0; height: 43svh }
+  .sheet .paper { aspect-ratio: auto; height: min(29svh, 72vw) }
+  .sheet .document-title { margin-bottom: .7rem }
+  .sheet .document-link { margin-top: .7rem }
+  .step { padding-block: 1.32em 0; min-height: 0 }
+  .records.synced { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 }
+  .synced .sheet { grid-column: 1 }
+  .synced .step {
+    grid-column: 1;
+    grid-row: var(--row);
+    padding-bottom: 14svh;
+  }
+  .synced .beat:first-child .step { padding-top: calc(43svh + 1.32em) }
+  .synced .beat:last-child .step { padding-bottom: 0 }
+  .last-word { padding-bottom: 10svh }
+  .last-word .micro { font-size: .655rem }
+  .last-word .sheet .paper { height: min(37svh, 65vw) }
+
+  .scan { width: 125%; left: -12.5% }
+  .sheet.letter .scan { width: 121%; left: -10.5% }
+  .sheet.letter .paper { max-height: 66vw }
+  .sheet.letter .scan img { filter: contrast(1.17) }
+  .culley .still { height: min(55svh, 120vw) }
+  .culley .still img { object-position: 50% 32% }
+  .culley .credit { bottom: .75rem }
+  .flag .still { height: min(100vw, 52svh) }
+  .flag .still img { object-position: 55% 50% }
+  .pole .still img { object-position: 48% 50% }
+  .watchmen blockquote { padding-left: .85em }
+  .end { grid-template-columns: 1fr 1fr; row-gap: 2.4rem }
+  .end .wordmark { grid-column: 1 / -1; grid-row: 1; justify-self: center }
+}
+@media (max-width: 740px) and (max-height: 760px) {
+  .cover { padding-top: 42svh; padding-bottom: 4.9rem }
+  .cover h1 { font-size: min(13.65vw, 8.1svh) }
+  .cover .deck { font-size: 1.04rem; margin-top: .9rem }
+  .byline { font-size: .765rem; margin-top: .9rem }
+  .cover-foot { bottom: 1svh }
+  .subject { top: 0 }
+}
+@media (max-width: 370px) {
+  .byline { flex-direction: column; align-items: flex-start; gap: .25rem }
+  .byline time { margin: 0; padding: 0; border: 0 }
+}
+@media (max-width: 355px) {
+  .mast .wordmark { width: 78px }
+  .mast .micro { font-size: .61rem }
+  .cover .deck { font-size: .97rem }
+  .cover .start, .cover .credit { font-size: .59rem; letter-spacing: .04em }
+}
+@media (min-width: 741px) and (max-height: 610px) {
+  .cover-track { grid-row: 1 }
+  .cover-picture { position: relative; height: 100% }
+  .subject { height: 115svh; top: 0 }
+  .cover { padding-block: 5.4rem 4.8rem }
+  .cover .deck { font-size: 1.15rem; margin-top: .92rem }
+  .cover h1 { font-size: min(8vw, 14.2svh) }
+  .cover-foot { bottom: 1.8svh }
+  .byline { margin-top: 1rem }
+  .opening { background: #010102; margin: var(--space) auto; width: min(32em,88%) }
+}
+@media (prefers-reduced-motion: reduce), (max-height: 480px) {
+  html { scroll-behavior: auto }
+  .watchmen *, .watchmen *::after { transition: none !important }
+  .still, .cover-picture, .portrait, .sheet, .fire .portrait { position: relative; top: auto }
+  .cover-track { grid-row: 1 }
+  .cover-picture { height: 100% }
+  .cinema { display: block }
+  .cinema .still { height: min(72svh, 72vw) }
+  .culley .still { height: min(72svh, 56.25vw) }
+  @media (max-width: 740px) and (max-aspect-ratio: 3/4) {
+    .culley .still { height: min(72svh, 125vw) }
+  }
+  .culley .still img { object-position: center }
+  .cinema .still::after { background: linear-gradient(to top, var(--ink), transparent 25%) }
+  .cinema .still img { width: 100%; object-fit: contain }
+  .cinema .voice, .opening {
+    width: min(32em, 88%);
+    padding: 2rem 0 var(--space);
+    margin: auto;
+  }
+  .step, .split .voice { min-height: 0; padding-block: 2rem 0 }
+  .beat { align-items: center }
+  .sheet { height: auto; padding-block: 2rem }
+  .opening { box-shadow: none }
+  .last-word { padding-bottom: 4rem }
+}

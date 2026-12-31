@@ -10,7 +10,8 @@ import { getAllArticles } from "../../../lib/issues";
 export async function getStaticPaths() {
   const articles = await getAllArticles();
   return articles.flatMap(({ issue, slug, entry }) =>
-    issue ? [{ params: { issue, slug }, props: { entry } }] : [],
+    // The Flock feature has its own static route with an immersive layout.
+    issue && entry.id !== "issue-december-2026/flock" ? [{ params: { issue, slug }, props: { entry } }] : [],
   );
 }
 

@@ -1,0 +1,13 @@
+---
+import { withBase } from "../../lib/path";
+interface Props {
+  file: "zero-fire-1" | "zero-fire-2" | "zero-tiktok";
+  description: string;
+}
+const { file, description } = Astro.props;
+const path = `/assets/flock/${file}`;
+---
+<video controls muted playsinline loop preload="none" poster={withBase(path + ".jpg")} src={withBase(path + ".mp4")}
+  width="360" height="640" aria-label={description}>
+  <a href={withBase(path + ".mp4")}>{description}</a>
+</video>

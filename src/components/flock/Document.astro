@@ -1,0 +1,63 @@
+---
+import { withBase } from "../../lib/path";
+
+const opinion = "https://tile.loc.gov/storage-services/service/ll/usrep/usrep460/usrep460276/usrep460276.pdf";
+const legal = "https://whoisjoshuamichael.com/legal/";
+// Coordinates are percentages of the uncut scan. Each line is x, y, width, height.
+const pages = {
+  demand: {
+    source: legal + "flock-cease-and-desist-2026-09-25.pdf",
+    title: "Flock’s demand", detail: "Sept. 25, 2026",
+    alt: "Nelson Mullins letter, with the subject Cease-and-Desist Demand highlighted.",
+    center: 52, width: 1148, height: 1485,
+    lines: [[16.7, 52.3, 36.8, 1.9]],
+  },
+  reply: {
+    source: legal + "flock-legal-response-2026-10-29-redacted.pdf",
+    title: "Michael’s response", detail: "Oct. 29, 2026",
+    alt: "The first page of the reply by Michael’s lawyer, with NUTS! highlighted.",
+    center: 72, width: 1148, height: 1485,
+    lines: [[17, 75.3, 7.6, 2.1]],
+  },
+  "knotts-281": {
+    source: opinion + "#page=6",
+    title: "United States v. Knotts", detail: "p. 281",
+    alt: "Page 281 of the court’s opinion, highlighting the finding about privacy on public roads.",
+    center: 82, width: 1078, height: 1623,
+    lines: [[17.2, 80.5, 67.8, 1.96], [14.8, 82.46, 70.1, 1.96], [14.8, 84.42, 39.1, 1.96]],
+  },
+  "knotts-283": {
+    source: opinion + "#page=8",
+    title: "United States v. Knotts", detail: "p. 283",
+    alt: "Page 283, highlighting the objection about round-the-clock surveillance.",
+    center: 83, width: 1078, height: 1623,
+    lines: [[16, 81.45, 70, 2.04], [16, 83.49, 70, 2.04]],
+  },
+  "knotts-284": {
+    source: opinion + "#page=9",
+    title: "United States v. Knotts", detail: "p. 284",
+    alt: "Page 284, highlighting the court’s answer about dragnet-type law enforcement.",
+    center: 21, width: 1078, height: 1623,
+    lines: [[56.3, 17.22, 32.8, 2.01], [18.9, 19.23, 70.2, 2.01], [18.9, 21.24, 70.2, 2.01], [18.9, 23.25, 70.2, 2.01]],
+  },
+};
+interface Props { page: keyof typeof pages }
+const { page } = Astro.props;
+const { source, title, detail, alt, center, width, height, lines } = pages[page];
+---
+<figure class:list={["sheet", { letter: page === "demand" || page === "reply" }]}>
+  <a class="document" href={source} target="_blank" rel="noopener" aria-label={`Open ${title}, ${detail} (PDF in new tab)`}>
+    <span class="document-title micro">
+      <span>{title}</span><span>{detail}</span>
+    </span>
+    <span class="paper">
+      <span class="scan" style={`--center: ${center}%`}>
+        <img src={withBase(`/assets/flock/${page}.png`)} alt={alt} loading="lazy" width={width} height={height} />
+        {lines.map(([left, top, w, h], i) => (
+          <i style={`left:${left}%;top:${top}%;width:${w}%;height:${h}%;transition-delay:${i * 140}ms`}></i>
+        ))}
+      </span>
+    </span>
+    <span class="document-link micro">View original PDF ↗</span>
+  </a>
+</figure>

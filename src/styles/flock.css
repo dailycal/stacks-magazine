@@ -20,8 +20,9 @@ body {
   --margin: clamp(1.35rem, 6.7vw, 9rem);
   --edge: clamp(1.35rem, 4.1vw, 5rem);
   --space: clamp(2.5rem, 7svh, 5rem);
-  color: var(--paper);
-  background: var(--ink);
+  /* Theme the shared body rule regardless of production stylesheet order. */
+  --color-text: var(--paper);
+  --color-bg: var(--ink);
 }
 .watchmen {
   font: clamp(1.17rem, 1.47vw, 1.375rem)/1.63 Georgia, 'Times New Roman', serif;

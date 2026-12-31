@@ -120,7 +120,6 @@ The CMS reads all content live from the repo, including the masthead and section
 | Page URLs (`src/pages/`) | `src/repo/pages.ts` |
 | What fails the build | `src/repo/validate.ts` |
 | Article components and their props | `src/repo/mdx.ts`, `src/editor/` |
-| The image optimization settings (`src/pages/editors/image-optimization.astro`) | `src/lib/images.ts` |
 
 `tests/site-content.test.ts` helps here. It opens and re-saves every real article through the editor, checking that nothing is lost, and runs the pre-push checks on the real content. The CMS workflow runs it whenever content changes, so a new convention the CMS doesn't understand shows up as a failed check.
 
@@ -150,7 +149,7 @@ src/
     content.ts         saving/deleting articles, issues, cartoons, the masthead, sections, navigation, redirects as file changes
     push.ts            one atomic commit, conflict checks, writable-path allowlist
     diff.ts            line diffs for the push dialog
-    images.ts          in-browser image optimization (same as the site's tool)
+    images.ts          image optimization (the site's tool page and script use it too)
     uploads.ts         uploaded images before they're saved
     storage.ts         IndexedDB storage for drafts and the snapshot cache
     time.ts            Pacific time for print sale end times

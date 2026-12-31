@@ -1,12 +1,14 @@
 ---
-import { withBase } from "../../../../lib/path";
+import { Image } from "astro:assets";
+import eyes1 from "../../../../assets/images/issue-december-2026/flock/eyes-1.webp";
+import eyes2 from "../../../../assets/images/issue-december-2026/flock/eyes-2.webp";
+import eyes3 from "../../../../assets/images/issue-december-2026/flock/eyes-3.webp";
 ---
 {/* The three bands are the original page 14 artwork, in print order. */}
 <div class="print-intro" hidden aria-hidden="true">
   <span class="eyes">
-    {[499, 546, 516].map((height, index) => (
-      <img src={withBase(`/assets/flock/eyes-${index + 1}.webp`)} width="1486" height={height}
-        fetchpriority="high" alt="" />
+    {[eyes1, eyes2, eyes3].map((eyes) => (
+      <Image src={eyes} loading="eager" fetchpriority="high" alt="" />
     ))}
   </span>
 </div>

@@ -21,7 +21,7 @@ Previously, this site was served from `https://dailycal.github.io/stacks-magazin
 
 ## Editing in the CMS
 
-Most edits don't need any of the steps below: **[cms.stacksmagazine.org](https://cms.stacksmagazine.org)** is a visual editor for issues, articles, cartoons, the masthead, the sections, the navigation and redirects. It follows this README's conventions, optimizes images on upload, checks changes the way the build does, and commits them to `main` as the editor who made them. It lives in [`cms/`](cms/), a separate project with its own Worker, and the site never references it. See [`cms/README.md`](cms/README.md).
+Most edits don't need any of the steps below: **[cms.stacksmagazine.org](https://cms.stacksmagazine.org)** is a visual editor for issues, articles, cartoons, the masthead, the sections, the navigation and redirects. It follows this README's conventions, optimizes images on upload, checks changes the way the build does, and commits them to `main` as the editor who made them. It lives in [`cms/`](cms/), a separate project with its own Worker. The one thing the site uses from it is the [image optimizer](#optimizing-images). See [`cms/README.md`](cms/README.md).
 
 The CMS has to know this site's content rules: where files go, frontmatter fields, `issues.json`'s schema, what fails the build, and the article components. **If you change any of them, update the CMS to match** (the table in [`cms/README.md`](cms/README.md#keeping-the-cms-in-sync-with-the-site) says where). Its editor also renders articles with this site's own article CSS, read from `src/styles/` and `src/components/` when the CMS is built. Its CI workflow ([`.github/workflows/cms-ci.yml`](.github/workflows/cms-ci.yml)) runs on content changes too, and round-trips every article through the editor, so a mismatch shows up as a failed check.
 
@@ -107,10 +107,14 @@ Most articles use the default page (`src/components/ArticlePage.astro`). One tha
 | Page | `src/pages/issues/december-2026/flock.astro` (no `issue-`, since this path is the URL) |
 | Components | `src/components/visuals/issue-december-2026/flock/` |
 | Images | `src/assets/images/issue-december-2026/flock/` |
+| Files that have to be served as they are, like fonts | `public/assets/issue-december-2026/flock/` |
 | Styles and script | `src/styles/flock.css`, `src/scripts/flock.ts` |
+| Videos | the `media.dailycal.org` R2 bucket, in `stacks-magazine/flock/` |
 
 - **`src/components/visuals/` is only for visuals made for one article.** Components that any article can use, like `<ArticleImage>`, go directly in `src/components/`.
 - **The page has to be at the article's usual URL**, or the build fails, since every link to the article would be dead. It loads the article by its path, so if the article moves, update the page too. The CMS doesn't let these articles move.
+- **Keep images out of `public/`.** Astro only optimizes the ones in `src/assets/`. Components show them with `<Image>` from `astro:assets`.
+- **Don't commit videos.** They stay in the git history for good, even once deleted. Upload them to R2 and link to them (see `Clip.astro`). When replacing one, give it a new name, since the old one can stay cached.
 - **The page picks its layout.** `PageLayout` is the site's standard page, with the top bar, footer and print sale promotions. `BlankLayout`, which it's built on, only has the `<head>` (metadata, SEO, analytics) and global styles, for a page that brings its own navigation and `<main>`.
 
 ## Optimizing images
@@ -123,6 +127,17 @@ Open [stacksmagazine.org/editors/image-optimization](https://stacksmagazine.org/
 The page shows the old and new resolution and file size. Switch between Original and Optimized to compare the two, then download the optimized `.jpg` and put it in `src/assets/...` instead of the original.
 
 Use Chrome or Safari: Firefox ignores some embedded color profiles, which shifts colors slightly. HEIC (iPhone photos) and TIFF files only open in Safari, and raw camera photo formats don't open anywhere (export these to JPEG or PNG first). Do not optimize svg images, they are already optimized.
+
+To do the same from the command line, to one or more files in place (the original is replaced):
+
+```bash
+npm run optimize -- photo.png other-photo.jpg              # converts to JPEG
+npm run optimize -- cover.webp --keep-file-format          # a WebP stays a WebP, a PNG stays a PNG, etc.
+```
+
+`--keep-file-format` also keeps transparency. A web-sized image is left alone if optimizing it wouldn't make it smaller. This needs Node 22.18 or later, and can't read HEIC photos.
+
+The page, the script and the CMS all use the same code, [`cms/src/lib/images.ts`](cms/src/lib/images.ts).
 
 ## Optimizing an issue PDF
 
@@ -236,5 +251,5 @@ Cartoons are ordered by `date`; the newest one is what `/sections/editorial-cart
 - **`robots.txt`** (`src/pages/robots.txt.ts`) and the sitemap (via the `@astrojs/sitemap` integration in `astro.config.mjs`) are generated at build time from `site`/`base`, not static files — don't add a `public/robots.txt`.
 - **Redirects** from old URLs (the old stacks.github.io pages, renamed articles, Issue III's November 2026 URLs) are in `public/_redirects`, one `<old path> <new path> 301` per line (302 if it's temporary), also editable in the CMS. Cloudflare applies them before serving any page, and `*` with `:splat` redirects a whole folder; keep those at the end of the file. When you rename or move a published page, add a line so old links keep working. The CMS does this for you when you move an article, issue or cartoon there.
 - **RSS feed** (`src/pages/rss.xml.ts`, served at `/rss.xml`) lists every article, newest first, and is rebuilt on every deploy, so a new article shows up in it automatically. Each item's summary is the article's `excerpt` (or `subheadline`), its image the `featuredImage`, and its authors and section come from the frontmatter. Each item is dated midnight Pacific time on its `publishDate`. Cartoons aren't in it.
-- **Fonts and favicon** are static files in `public/fonts/` and `public/favicon.{ico,png}`.
+- **Fonts and favicon** are in `src/assets/fonts/` and `public/favicon.{ico,png}`.
 - **How many articles per section show on the homepage** (currently 3) is `HOMEPAGE_ARTICLES_PER_SECTION` in `src/lib/issues.ts`.

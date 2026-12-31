@@ -10,6 +10,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
+    "optimize": "node scripts/optimize-image.mjs",
     "optimize-pdf": "node scripts/optimize-pdf.mjs"
   },
   "dependencies": {

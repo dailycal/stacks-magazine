@@ -5,10 +5,11 @@ name: CI
 on:
   push:
     branches: [main]
-    # The CMS (cms/) is a separate project with its own workflow (cms-ci.yml).
-    paths-ignore: ["cms/**", ".github/workflows/cms-ci.yml"]
+    # The CMS (cms/) is a separate project with its own workflow (cms-ci.yml),
+    # but the site uses its image optimizer.
+    paths: ["**", "!cms/**", "!.github/workflows/cms-ci.yml", "cms/src/lib/images.ts"]
   pull_request:
-    paths-ignore: ["cms/**", ".github/workflows/cms-ci.yml"]
+    paths: ["**", "!cms/**", "!.github/workflows/cms-ci.yml", "cms/src/lib/images.ts"]
   # Allow manual runs from the Actions tab
   workflow_dispatch:
 

@@ -1,13 +1,25 @@
 ---
-import { withBase } from "../../../../lib/path";
+import { getImage } from "astro:assets";
+import fire1 from "../../../../assets/images/issue-december-2026/flock/zero-fire-1.jpg";
+import fire2 from "../../../../assets/images/issue-december-2026/flock/zero-fire-2.jpg";
+import tiktok from "../../../../assets/images/issue-december-2026/flock/zero-tiktok-blurred-small.jpg";
+
+// The still shown before each video plays.
+const posters = {
+  "zero-fire-1": fire1,
+  "zero-fire-2": fire2,
+  "zero-tiktok-blurred-small": tiktok,
+};
 interface Props {
-  file: "zero-fire-1" | "zero-fire-2" | "zero-tiktok";
+  file: keyof typeof posters;
   description: string;
 }
 const { file, description } = Astro.props;
-const path = `/assets/flock/${file}`;
+// The videos are in the media.dailycal.org R2 bucket, not in this repo.
+const video = `https://media.dailycal.org/stacks-magazine/flock/${file}.mp4`;
+const poster = await getImage({ src: posters[file] });
 ---
-<video controls muted playsinline loop preload="none" poster={withBase(path + ".jpg")} src={withBase(path + ".mp4")}
+<video controls muted playsinline loop preload="none" poster={poster.src} src={video}
   width="360" height="640" aria-label={description}>
-  <a href={withBase(path + ".mp4")}>{description}</a>
+  <a href={video}>{description}</a>
 </video>

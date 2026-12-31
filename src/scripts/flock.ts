@@ -4,11 +4,14 @@ const picture = root.querySelector<HTMLElement>(".cover-picture")!;
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 const short = matchMedia("(max-height: 480px)");
 const narrow = matchMedia("(max-width: 740px)");
-const stacks = Array.from(root.querySelectorAll<HTMLElement>(".records"), group => {
-  const beats = [...group.querySelectorAll<HTMLElement>(".beat")];
+const stacks = Array.from(root.querySelectorAll<HTMLElement>(".records, .sacramento"), group => {
+  const beats = [...group.querySelectorAll<HTMLElement>(":scope > .beat, :scope > .cinema")];
   beats.forEach((beat, i) => beat.style.setProperty("--row", String(i + 1)));
   group.style.setProperty("--count", String(beats.length));
-  return { group, beats, steps: beats.map(beat => beat.querySelector<HTMLElement>(".step")!) };
+  // The photos occupy more of the phone screen than the document scans.
+  const mobileFocus = group.classList.contains("sacramento") ? .66 : .57;
+  const steps = beats.map(beat => beat.querySelector<HTMLElement>(".step, .voice")!);
+  return { group, beats, steps, mobileFocus };
 });
 
 // Use scroll position, including reverse scrolls and deep links. Never capture the wheel.
@@ -23,12 +26,11 @@ function update() {
     const reveal = Math.min(1, Math.max(0, (scrollY / height - .1) / .55));
     picture.style.setProperty("--photo", String(reveal));
   }
-  // On phones switch as the previous paragraph reaches the pinned scan.
-  const target = height * (narrow.matches ? .57 : .5);
-  for (const { group, beats, steps } of stacks) {
+  for (const { group, beats, steps, mobileFocus } of stacks) {
     const rect = group.getBoundingClientRect();
     group.classList.toggle("in-view", rect.top < height * .54 && rect.bottom > height * .15);
     if (rect.bottom < 0 || rect.top > height) continue;
+    const target = height * (narrow.matches ? mobileFocus : .5);
     const index = steps.reduce((current, step, i) =>
       step.getBoundingClientRect().top <= target ? i : current, 0);
     beats.forEach((beat, i) => beat.classList.toggle("current", i === index));

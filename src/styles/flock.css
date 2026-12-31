@@ -325,17 +325,31 @@ body {
 }
 .culley picture { display: block; width: 100%; height: 100% }
 .culley .still img { object-position: 48% 19% }
-.culley .still::after {
+.interview .still::after {
   background: linear-gradient(90deg, #040404fa, #040404e6 30%, #040404ba 42%, transparent 56%),
     linear-gradient(0deg, var(--ink), transparent 18%, transparent 90%, #04040466 96%, var(--ink));
 }
-.culley .voice {
+.interview .voice {
   justify-self: start;
   margin: 28svh 0 46svh var(--margin);
 }
-.culley blockquote { margin: 0 }
+.interview blockquote { margin: 0 }
+.researcher .still img { object-position: 50% 83% }
 @media (min-width: 741px) {
-  .culley .credit { left: auto; right: var(--edge) }
+  .interview .credit { left: auto; right: var(--edge) }
+}
+@media (min-width: 741px) and (prefers-reduced-motion: no-preference) and (min-height: 481px) {
+  /* Blend the vertical portrait into the quote without stretching it. */
+  .researcher .still {
+    display: flex;
+    justify-content: end;
+    height: min(100svh, 75vw);
+    top: max(0px, 50svh - 37.5vw);
+  }
+  .researcher .still img {
+    width: min(60%, 98svh);
+    mask-image: linear-gradient(90deg, transparent, black 26%);
+  }
 }
 .split, .beat {
   display: grid;
@@ -357,17 +371,13 @@ body {
   justify-items: center;
   gap: .8rem;
 }
-.portrait > :is(video, img), .clips video {
+.portrait > video, .clips video {
   width: auto;
   height: auto;
   max-height: 75svh;
   max-width: 100%;
 }
 .portrait video { background: black; aspect-ratio: 9/16 }
-/* Reserve the lazy portrait's height when readers jump to a later passage. */
-.portrait > img { width: 100%; object-fit: contain }
-.researcher .portrait { grid-area: 1 / 2 }
-.researcher .voice { justify-self: end }
 .clips {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -525,7 +535,7 @@ body {
   .cinema .voice { margin-block: 38svh }
   .culley .still { height: min(100svh, 116vw) }
   .culley .still img { object-position: 54% center }
-  .culley .voice { margin-top: min(24svh, 31vw) }
+  .interview .voice { margin-top: min(24svh, 31vw) }
 }
 @media (max-width: 740px) {
   .watchmen { font-size: clamp(1.1rem, 4.8vw, 1.24rem); line-height: 1.57 }
@@ -601,7 +611,7 @@ body {
     padding: 2svh 0 1rem;
     gap: .5rem;
   }
-  .portrait > :is(video, img), .clips video { max-height: 48svh }
+  .portrait > video, .clips video { max-height: 48svh }
   .clips { max-width: calc(54svh + .7rem) }
   .sheet { top: 0; height: 43svh }
   .sheet .paper { aspect-ratio: auto; height: min(29svh, 72vw) }
@@ -627,7 +637,7 @@ body {
   .sheet.letter .scan img { filter: contrast(1.17) }
   .culley .still { height: min(55svh, 120vw) }
   .culley .still img { object-position: 50% 32% }
-  .culley .credit { bottom: .75rem }
+  .interview .credit { bottom: .75rem }
   .flag .still { height: min(100vw, 52svh) }
   .flag .still img { object-position: 55% 50% }
   .pole .still img { object-position: 48% 50% }
@@ -689,4 +699,18 @@ body {
   .sheet { height: auto; padding-block: 2rem }
   .opening { box-shadow: none }
   .last-word { padding-bottom: 4rem }
+}
+/* Keep the face and lapel in frame when the photo sits above the quote. */
+@media (max-width: 740px), (prefers-reduced-motion: reduce), (max-height: 480px) {
+  .researcher .still {
+    width: min(100%, 50svh);
+    height: min(94vw, 47svh);
+    margin-inline: auto;
+  }
+  .researcher .still img { object-fit: cover; object-position: 50% 73% }
+  .researcher .voice { padding-top: 1.32em }
+}
+@media (max-height: 480px) {
+  .researcher .still { width: min(100%, 76svh); height: min(94vw, 72svh) }
+  .researcher .credit { inset: auto 0 .55rem; text-align: center }
 }

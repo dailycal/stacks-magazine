@@ -1,0 +1,89 @@
+---
+import { getEntry, render } from "astro:content";
+import { Image } from "astro:assets";
+import PrintIntro from "../../../components/flock/PrintIntro.astro";
+import PageLayout from "../../../layouts/PageLayout.astro";
+import { withBase } from "../../../lib/path";
+import "../../../styles/flock.css";
+
+const entry = await getEntry("articles", "issue-december-2026/flock");
+if (!entry) throw new Error("Missing Flock feature");
+const { Content } = await render(entry);
+const { title, subheadline, authors, publishDate, section, featuredImage, featuredImageAlt,
+  featuredImageCaption, staffAttribution, keywords } = entry.data;
+const date = publishDate.toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
+const issue = withBase("/issues/december-2026/");
+const lines = title.split(" ");
+---
+<PageLayout
+  immersive title={`${title} — Stacks Magazine`} headline={title}
+  description={subheadline} seoType="article" publishedTime={publishDate}
+  authors={authors} image={featuredImage} imageAlt={featuredImageAlt}
+  keywords={keywords} contentGroup={section}
+>
+  <div id="top" class="watchmen">
+    <PrintIntro />
+    <nav class="mast" aria-label="Article">
+      <a class="folio-link micro" href={issue}>
+        <svg width="21" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m7-7-7 7 7 7"/></svg>
+        Issue III
+      </a>
+      <a class="wordmark" href={withBase("/")} aria-label="Stacks Magazine home">
+        <img src={withBase("/assets/site/stacks-logo.jpg")} width="700" height="210" alt="Stacks" />
+      </a>
+      <button class="share micro" type="button" popovertarget="share-options">
+        Share
+        <svg width="19" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V2m-5 5 5-5 5 5M5 10H3v11h18V10h-2"/></svg>
+      </button>
+      <div id="share-options" popover>
+        <button type="button" hidden id="copy-link" aria-live="polite">Copy link</button>
+        <a id="mail-link" href={`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(Astro.url.href)}`}>Send by email</a>
+      </div>
+    </nav>
+    <div class="read-progress" aria-hidden="true"></div>
+    <article>
+      <div class="cover-track">
+        <div class="cover-picture">
+          <div class="subject">
+            {featuredImage && typeof featuredImage !== "string" && (
+              <Image class="cover-photo" src={featuredImage} alt={featuredImageAlt ?? ""} loading="eager" fetchpriority="high"
+                widths={[960, 1600, 2100, 2560]} sizes="(max-width: 740px) 1100px, 125vw" quality={90} />
+            )}
+            <img class="print-climber" src={withBase("/assets/flock/climber.webp")}
+              width="938" height="2020" fetchpriority="high" alt="" />
+          </div>
+        </div>
+      </div>
+      <header class="cover">
+        <div class="cover-type">
+          <h1 aria-label={title}>{lines.slice(0,2).join(" ")}<br />{lines.slice(2,4).join(" ")}<br /><span>{lines.slice(4).join(" ")}</span></h1>
+          <p class="deck">{subheadline}</p>
+          <div class="byline">
+            <span>By <strong>{authors.join(" & ")}</strong>{staffAttribution && <span class="staff"> | Senior Staff</span>}</span>
+            <time datetime={publishDate.toISOString().slice(0,10)}>{date}</time>
+          </div>
+        </div>
+        <div class="cover-foot">
+          <a href="#story" class="start micro">
+            <svg width="20" height="28" viewBox="0 0 20 28" aria-hidden="true"><path d="M10 1v24m-7-7 7 7 7-7"/></svg>
+            Scroll to read
+          </a>
+          <span class="credit">
+            Print design by Lea Karian
+            {featuredImage && <a href={typeof featuredImage === "string" ? featuredImage : featuredImage.src}
+              target="_blank" rel="noopener">{featuredImageCaption}</a>}
+          </span>
+        </div>
+      </header>
+      <Content />
+    </article>
+    <footer class="end">
+      <a href="#top" class="micro up">Back to top ↑</a>
+      <a href={withBase("/")} class="wordmark"><img width="700" height="210" alt="Stacks Magazine" src={withBase("/assets/site/stacks-logo.jpg")} /></a>
+      <a class="micro" href={issue}>Read Issue III →</a>
+    </footer>
+  </div>
+</PageLayout>
+<script>
+  import "../../../scripts/flock";
+</script>

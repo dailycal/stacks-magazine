@@ -18,6 +18,9 @@ import footerBooks from "../assets/site/footer-books.png";
 import spiralStill from "../assets/site/spiral-still-1.png";
 import spiralAnim from "../assets/site/animations/spiral.gif";
 
+// Full-bleed features supply their own navigation, credits and issue link.
+const { immersive = false } = Astro.props;
+
 // The current issue number, shown in the folio strip.
 const currentIssue = getMostRecentIssueMeta().issue;
 
@@ -25,7 +28,7 @@ const currentIssue = getMostRecentIssueMeta().issue;
 // `printSale` in src/content/issues.json; ones that had already ended are
 // left out of the build). The newest is advertised in the bar above the nav
 // and the popup, with colors from its `color`.
-const printSales = getPrintSaleIssues();
+const printSales = immersive ? [] : getPrintSaleIssues();
 const printSaleIssue = printSales[0];
 const printSaleStyle = printSaleIssue && printSaleColorStyle(printSaleIssue.printSale);
 // [issue slug, sale end as an ISO timestamp] for every sale, for the <head>
@@ -34,6 +37,7 @@ const printSaleEnds = printSales.map((issue) => [issue.date, issue.printSale.exp
 
 // PageLayout component properties
 interface Props {
+  immersive?: boolean;
   title: string;
   headline?: string;
   description?: string;
@@ -302,6 +306,7 @@ const navDropdowns = navItems.filter(isDropdown);
       )
     }
 
+    {!immersive && (<>
     {/* Desktop header */}
     <header class="site-header desktop-only" aria-label="Site navigation">
       <nav id="nav-scroll" class="nav-scroll" aria-label="Primary sections">
@@ -439,11 +444,14 @@ const navDropdowns = navItems.filter(isDropdown);
       </div>
     </div>
 
+    </>)}
+
     {/* Main content slot */}
     <main class:list={[{ "intro-fade-content": showIntroSpin }]}>
       <slot />
     </main>
 
+    {!immersive && (<>
     {/* Footer */}
     <footer class="site-footer-main" id="global-footer" role="contentinfo">
       <div class="footer-inner">
@@ -489,6 +497,8 @@ const navDropdowns = navItems.filter(isDropdown);
       />
     </button>
 
+    </>)}
+
     <script>
       // Init folio date
       (function () {
@@ -512,6 +522,7 @@ const navDropdowns = navItems.filter(isDropdown);
 
       (function () {
         const clockEl = document.getElementById("berkeley-time");
+        if (!clockEl) return;
         const titleEl = document.getElementById("time-title");
         const tz = "America/Los_Angeles";
 

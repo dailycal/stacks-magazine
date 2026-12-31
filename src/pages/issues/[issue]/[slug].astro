@@ -1,17 +1,17 @@
 ---
 import ArticlePage from "../../../components/ArticlePage.astro";
-import { getAllArticles } from "../../../lib/issues";
+import { getAllArticles, usesDefaultPage } from "../../../lib/issues";
 
 /**
  * Gets the static paths for every article that belongs to an issue, with its issue and slug parameters.
+ * Articles with `customPlacement` are left out: they have their own page file.
  * Used for static site generation.
  * @returns An array of objects containing the issue and slug parameters for each article.
  */
 export async function getStaticPaths() {
   const articles = await getAllArticles();
-  return articles.flatMap(({ issue, slug, entry }) =>
-    // The Flock feature has its own static route with an immersive layout.
-    issue && entry.id !== "issue-december-2026/flock" ? [{ params: { issue, slug }, props: { entry } }] : [],
+  return articles.filter(usesDefaultPage).flatMap(({ issue, slug, entry }) =>
+    issue ? [{ params: { issue, slug }, props: { entry } }] : [],
   );
 }
 

@@ -194,6 +194,57 @@ describe("saveIssue", () => {
     expect(newProblems(ws.baseReader(), ws)).toEqual([expect.stringMatching(/newest issue \(december-2026\) has no articles/)]);
   });
 
+  it("keeps an article's customPlacement when it's saved", async () => {
+    const path = "src/content/issue-april-2026/fsm.mdx";
+    const dir = "src/content/issue-april-2026";
+    ws.base!.text[path] = { sha: "s-fsm", text: ARTICLE.replace("\n---\n\nimport", "\ncustomPlacement: true\n---\n\nimport") };
+    const { frontmatter, body } = splitArticle(ws.readText(path)!, dir);
+    expect(frontmatter.customPlacement).toBe(true);
+
+    const edited = { ...frontmatter, title: "New title" };
+    await content.saveArticle(ws, { originalPath: path, slug: "fsm", issue: "april-2026", frontmatter: edited, ...parseMdx(body, dir) }, ["Headlines"]);
+    expect(ws.readText(path)).toMatch(/^title: "New title"$/m);
+    expect(ws.readText(path)).toMatch(/^customPlacement: true$/m);
+  });
+
+  it("won't turn customPlacement on", async () => {
+    const dir = "src/content/issue-april-2026";
+    const { frontmatter, body } = splitArticle(ARTICLE, dir);
+    const draft = { slug: "fsm", issue: "april-2026", frontmatter: { ...frontmatter, customPlacement: true }, ...parseMdx(body, dir) };
+    for (const change of [{ originalPath: `${dir}/fsm.mdx` }, { originalPath: null, slug: "new" }]) {
+      await expect(content.saveArticle(ws, { ...draft, ...change }, ["Headlines"])).rejects.toThrow(/only be turned on/);
+    }
+    expect(ws.drafts.files).toEqual({});
+  });
+
+  it("won't move or delete an article with customPlacement", async () => {
+    const path = "src/content/issue-april-2026/fsm.mdx";
+    const dir = "src/content/issue-april-2026";
+    ws.base!.text[path] = { sha: "s-fsm", text: ARTICLE.replace("\n---\n\nimport", "\ncustomPlacement: true\n---\n\nimport") };
+    const { frontmatter, body } = splitArticle(ws.readText(path)!, dir);
+    const draft = { originalPath: path, slug: "fsm", issue: "april-2026" as string | null, frontmatter, ...parseMdx(body, dir) };
+    const save = (change: Partial<typeof draft>) => content.saveArticle(ws, { ...draft, ...change }, ["Headlines"]);
+
+    expect(content.customPlacementArticles(ws, "april-2026")).toEqual([{ path, slug: "fsm", title: frontmatter.title }]);
+    expect(content.customPlacementArticles(ws, "december-2025")).toEqual([]);
+    await expect(save({ slug: "other" })).rejects.toThrow(/its slug can't/);
+    await expect(save({ issue: "december-2025" })).rejects.toThrow(/its issue can't/);
+    await expect(save({ issue: null })).rejects.toThrow(/its issue can't/);
+    await expect(save({ frontmatter: { ...frontmatter, publishDate: "2026-04-28" } })).rejects.toThrow(/its publish date can't/);
+    await expect(save({ frontmatter: { ...frontmatter, customPlacement: undefined } })).rejects.toThrow(/customPlacement setting can't/);
+    await expect(content.deleteArticle(ws, path)).rejects.toThrow(/can't be deleted/);
+
+    const issue = {
+      originalDate: "april-2026", name: "Issue II", date: "april-2026", coverAuthor: "B",
+      cover: "src/assets/covers/issue-april-2026.jpg", pdf: "", printSale: null,
+    };
+    await expect(content.saveIssue(ws, { ...issue, date: "may-2026" })).rejects.toThrow(/its date can't/);
+    expect(ws.drafts.files).toEqual({});
+    // Everything else about the issue can still change.
+    await content.saveIssue(ws, issue);
+    expect(content.readIssues(ws)[0].coverAuthor).toBe("B");
+  });
+
   it("won't delete an issue that still has articles", async () => {
     await expect(content.deleteIssue(ws, "april-2026")).rejects.toThrow(/still has 1 article/);
   });

@@ -187,6 +187,8 @@ function ArticleForm({ path }: { path: string | null }) {
   const issues = listIssues(ws);
   const sections = readSections(ws).filter((section) => !section.customPage);
   const fm = meta.frontmatter;
+  // Its own page loads it by path, so whatever the path is made of is locked.
+  const locked = Boolean(loaded.meta.frontmatter.customPlacement);
 
   const setFm = <K extends keyof ArticleFrontmatter>(key: K, value: ArticleFrontmatter[K]) => {
     setMeta((m) => ({ ...m, frontmatter: { ...m.frontmatter, [key]: value } }));
@@ -320,6 +322,12 @@ function ArticleForm({ path }: { path: string | null }) {
         )}
       </div>
       {error && <div className="alert">{error}</div>}
+      {locked && (
+        <div className="alert alert-warning">
+          This article is rendered outside of the default templates, so it looks different on the site than it does here.
+          Its slug, issue and publish date can't be changed, and it can't be deleted.
+        </div>
+      )}
 
       <div className="editor-layout">
         <div>
@@ -390,6 +398,7 @@ function ArticleForm({ path }: { path: string | null }) {
                       className="input input-mono"
                       value={meta.slug}
                       placeholder="my-article"
+                      disabled={locked}
                       onChange={(e) => {
                         setSlugTouched(true);
                         setMetaField({ slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-") });
@@ -401,7 +410,7 @@ function ArticleForm({ path }: { path: string | null }) {
                   <select
                     className="select"
                     value={meta.issue ?? ""}
-                    disabled={meta.issue === null}
+                    disabled={locked || meta.issue === null}
                     onChange={(e) => setMetaField({ issue: e.target.value })}
                   >
                     {meta.issue === null && <option value="">—</option>}
@@ -415,6 +424,7 @@ function ArticleForm({ path }: { path: string | null }) {
                     <input
                       type="checkbox"
                       checked={meta.issue === null}
+                      disabled={locked}
                       onChange={(e) => setMetaField({ issue: e.target.checked ? null : (issues[0]?.date ?? null) })}
                     />
                     No issue
@@ -431,7 +441,7 @@ function ArticleForm({ path }: { path: string | null }) {
                   </select>
                 </Field>
                 <Field label="Publish date">
-                  <input className="input" type="date" value={fm.publishDate} onChange={(e) => setFm("publishDate", e.target.value)} />
+                  <input className="input" type="date" value={fm.publishDate} disabled={locked} onChange={(e) => setFm("publishDate", e.target.value)} />
                 </Field>
                 <Field label="Authors" hint="Press enter after each name">
                   <TagInput values={fm.authors} onChange={(authors) => setFm("authors", authors)} placeholder="Jane Doe" />
@@ -439,6 +449,18 @@ function ArticleForm({ path }: { path: string | null }) {
                 <label className="checkbox">
                   <input type="checkbox" checked={Boolean(fm.staffAttribution)} onChange={(e) => setFm("staffAttribution", e.target.checked || undefined)} />
                   Staff attribution (adds “| Staff” to the byline)
+                </label>
+                {/* Only shows the setting. saveArticle() refuses to change it. */}
+                <label
+                  className="checkbox"
+                  title={
+                    locked
+                      ? "This article has its own page in the site's code, so this can only be turned off there."
+                      : "This can only be turned on in the site's code, because the article also needs its own page there. Without one, the site's build fails."
+                  }
+                >
+                  <input type="checkbox" checked={locked} disabled readOnly />
+                  Custom placement (has its own page in the site's code)
                 </label>
               </div>
 
@@ -480,7 +502,7 @@ function ArticleForm({ path }: { path: string | null }) {
             </>
           )}
 
-          {path && (
+          {path && !locked && (
             <div className="panel">
               <button className="btn btn-ghost btn-danger btn-sm" onClick={() => setConfirmDelete(true)}>
                 Delete this article

@@ -246,6 +246,45 @@ export interface ArticleDraft {
 }
 
 /**
+ * Whether the article at a path has its own page in the site's code
+ * (`customPlacement`). That page loads the article and its images by path, so
+ * the CMS mustn't move or delete them.
+ */
+function hasCustomPlacement(ws: Workspace, path: string): boolean {
+  return parseFrontmatterCached(ws.readText(path) ?? "", dirOf(path)).frontmatter?.customPlacement === true;
+}
+
+/** An issue's articles with custom placement. While it has any, its date can't change. */
+export function customPlacementArticles(ws: Workspace, date: string): { path: string; slug: string; title: string }[] {
+  return articlesInIssue(ws, date)
+    .filter((path) => hasCustomPlacement(ws, path))
+    .map((path) => ({
+      path,
+      slug: splitArticlePath(path)!.slug,
+      title: parseFrontmatterCached(ws.readText(path)!, dirOf(path)).frontmatter!.title,
+    }));
+}
+
+/**
+ * Checks that saving an article with custom placement leaves its path alone,
+ * and that it isn't turned on here: the site's build fails without a page file.
+ * @throws ValidationError describing the first problem.
+ */
+function validateCustomPlacement(ws: Workspace, { originalPath, slug, issue, frontmatter }: ArticleDraft) {
+  if (!originalPath || !hasCustomPlacement(ws, originalPath)) {
+    if (!frontmatter.customPlacement) return;
+    throw new ValidationError("customPlacement can only be turned on in the site's code, along with a page for the article.");
+  }
+  const parts = splitArticlePath(originalPath)!;
+  const { publishDate } = splitArticle(ws.readText(originalPath)!, dirOf(originalPath)).frontmatter;
+  const locked = (field: string) => new ValidationError(`This article has custom placement, so its ${field} can't be changed.`);
+  if (slug !== parts.slug) throw locked("slug");
+  if (issue !== parts.issue) throw locked("issue");
+  if (frontmatter.publishDate !== publishDate) throw locked("publish date");
+  if (!frontmatter.customPlacement) throw locked("customPlacement setting");
+}
+
+/**
  * Checks an article before saving.
  * @throws ValidationError describing the first problem.
  */
@@ -272,6 +311,7 @@ function validateArticle(ws: Workspace, draft: ArticleDraft, sectionNames: strin
  */
 export async function saveArticle(ws: Workspace, draft: ArticleDraft, sectionNames: string[]): Promise<string> {
   validateArticle(ws, draft, sectionNames);
+  validateCustomPlacement(ws, draft);
   const { slug, issue, frontmatter } = draft;
   const path = articlePath(slug, issue, frontmatter.publishDate);
   const imageDir = articleImageDir(path);
@@ -335,6 +375,7 @@ export async function saveArticle(ws: Workspace, draft: ArticleDraft, sectionNam
  * @param path The article's repo path.
  */
 export async function deleteArticle(ws: Workspace, path: string) {
+  if (hasCustomPlacement(ws, path)) throw new ValidationError("This article has custom placement, so it can't be deleted.");
   const parts = splitArticlePath(path)!;
   const id = changeId(ws, "article", path);
   await ws.transaction((tx) => {
@@ -432,6 +473,9 @@ export async function saveIssue(ws: Workspace, draft: IssueDraft) {
   const issues = readIssues(ws);
   if (issues.some((issue) => issue.date === draft.date && issue.date !== draft.originalDate)) {
     throw new ValidationError(`There's already an issue for ${draft.date}.`);
+  }
+  if (draft.originalDate && draft.originalDate !== draft.date && customPlacementArticles(ws, draft.originalDate).length > 0) {
+    throw new ValidationError("This issue has an article with custom placement, so its date can't be changed.");
   }
   const previous = draft.originalDate ? (issues.find((issue) => issue.date === draft.originalDate) ?? null) : null;
   const id = changeId(ws, "issue", draft.originalDate);

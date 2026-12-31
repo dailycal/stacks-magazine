@@ -1,9 +1,13 @@
 ---
+/**
+ * Custom placement for December 2026's Flock feature.
+ * See 'customPlacement' attribute for more details.
+ */
 import { getEntry, render } from "astro:content";
 import { Image } from "astro:assets";
 import shareCover from "../../../assets/images/issue-december-2026/flock/watchmen-share.jpg";
-import PrintIntro from "../../../components/flock/PrintIntro.astro";
-import PageLayout from "../../../layouts/PageLayout.astro";
+import PrintIntro from "../../../components/visuals/issue-december-2026/flock/PrintIntro.astro";
+import BlankLayout from "../../../layouts/BlankLayout.astro";
 import { withBase } from "../../../lib/path";
 import "../../../styles/flock.css";
 
@@ -16,14 +20,14 @@ const date = publishDate.toLocaleDateString("en-US", { timeZone: "UTC", month: "
 const issue = withBase("/issues/december-2026/");
 const lines = title.split(" ");
 ---
-<PageLayout
-  immersive title={`${title} — Stacks Magazine`} headline={title}
+<BlankLayout
+  title={`${title} — Stacks Magazine`} headline={title}
   description={subheadline} seoType="article" publishedTime={publishDate}
   authors={authors} image={shareCover}
   imageAlt="Who will watch the watchmen? Yellow headline beside a masked climber holding a camera’s solar panel."
   keywords={keywords} contentGroup={section}
 >
-  <div id="top" class="watchmen">
+  <main id="top" class="watchmen">
     <PrintIntro />
     <nav class="mast" aria-label="Article">
       <a class="folio-link micro" href={issue}>
@@ -84,8 +88,8 @@ const lines = title.split(" ");
       <a href={withBase("/")} class="wordmark"><img width="700" height="210" alt="Stacks Magazine" src={withBase("/assets/site/stacks-logo.jpg")} /></a>
       <a class="micro" href={issue}>Read Issue III →</a>
     </footer>
-  </div>
-</PageLayout>
+  </main>
+</BlankLayout>
 <script>
   import "../../../scripts/flock";
 </script>

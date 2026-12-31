@@ -23,6 +23,7 @@ const FIELD_ORDER = [
   "featuredImageAlt",
   "featuredImageCaption",
   "skipFeaturedImage",
+  "customPlacement",
   "keywords",
 ] as const satisfies readonly (keyof ArticleFrontmatter)[];
 
@@ -80,6 +81,7 @@ function normalizeFrontmatter(data: Record<string, unknown>, fromDir: string): A
     featuredImageAlt: str(data.featuredImageAlt),
     featuredImageCaption: str(data.featuredImageCaption),
     skipFeaturedImage: data.skipFeaturedImage === true ? true : undefined,
+    customPlacement: data.customPlacement === true ? true : undefined,
     keywords: strArray(data.keywords),
     extra: Object.keys(extra).length > 0 ? extra : undefined,
     keyOrder: Object.keys(data),
@@ -148,6 +150,7 @@ export function serializeFrontmatter(frontmatter: ArticleFrontmatter, fromDir: s
         break;
       case "staffAttribution":
       case "skipFeaturedImage":
+      case "customPlacement":
         if (frontmatter[key]) lines.push(`${key}: true`);
         break;
       case "featuredImage":

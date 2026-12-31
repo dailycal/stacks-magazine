@@ -1,0 +1,107 @@
+---
+/**
+ * The bare page: the <head> (metadata, SEO, analytics) and an empty <body>,
+ * with only the site's global styles. Used directly by articles with a custom
+ * design (`customPlacement`), which bring their own navigation, footer and
+ * <main>. Every other page uses PageLayout, which adds the site's own.
+ */
+import type { ImageMetadata } from "astro";
+import { withBase } from "../lib/path";
+import SEO from "../components/SEO.astro";
+import "../styles/global.css";
+
+export interface Props {
+  title: string;
+  headline?: string;
+  description?: string;
+  image?: ImageMetadata | string;
+  imageAlt?: string;
+  seoType?: "website" | "article";
+  publishedTime?: Date;
+  modifiedTime?: Date;
+  authors?: string[];
+  noindex?: boolean;
+  keywords?: string[];
+  includeSeo?: boolean;
+  // GA4 content group for this page (an article's section), so pageviews can
+  // be compared by section in Google Analytics.
+  contentGroup?: string;
+}
+
+const {
+  title,
+  headline,
+  description,
+  image,
+  imageAlt,
+  seoType,
+  publishedTime,
+  modifiedTime,
+  authors,
+  noindex,
+  keywords,
+  includeSeo = true,
+  contentGroup,
+} = Astro.props;
+
+// Extra GA4 config for this page, inlined into the gtag snippet below
+// ("<" escaped so a value can't end the inline script early).
+const gaConfig = JSON.stringify(
+  contentGroup ? { content_group: contentGroup } : {},
+).replace(/</g, "\\u003c");
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="generator" content={Astro.generator} />
+    <link rel="icon" type="image/png" href={withBase("/favicon.png")} />
+    <link rel="icon" href={withBase("/favicon.ico")} />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title="Stacks Magazine"
+      href={new URL(withBase("/rss.xml"), Astro.site).href}
+    />
+    {/* Scripts that have to run before <body> paints */}
+    <slot name="head" />
+    {
+      includeSeo ? (
+        <SEO
+          title={title}
+          headline={headline}
+          description={description}
+          image={image}
+          imageAlt={imageAlt}
+          type={seoType}
+          publishedTime={publishedTime}
+          modifiedTime={modifiedTime}
+          authors={authors}
+          noindex={noindex}
+          keywords={keywords}
+        />
+      ) : (
+        <title>{title}</title>
+      )
+    }
+
+    {/* Google tag (gtag.js) */}
+    {import.meta.env.PROD && (
+      <>
+        <script async src="https://www.googletagmanager.com/gtag/js?id=G-VY3M2WNK9V"></script>
+        <script is:inline set:html={`
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          gtag('config', 'G-VY3M2WNK9V', ${gaConfig});
+        `} />
+      </>
+    )}
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

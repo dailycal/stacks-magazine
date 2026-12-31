@@ -247,6 +247,27 @@ export async function getAllArticles(): Promise<ArticleWithSlugs[]> {
   });
 }
 
+// Every page file, e.g. "/src/pages/issues/december-2026/flock.astro".
+const pageFiles = Object.keys(import.meta.glob("/src/pages/**/*.astro"));
+
+/**
+ * Whether the default article page should be built for an article: true unless
+ * it has `customPlacement`, which means it has its own page file.
+ * @throws If that page file isn't at the article's URL, where every link to the
+ *   article goes.
+ */
+export function usesDefaultPage({ issue, slug, entry }: ArticleWithSlugs): boolean {
+  if (!entry.data.customPlacement) return true;
+  const page = `/src/pages/${issue ? `issues/${issue}` : "articles"}/${slug}`;
+  if (!pageFiles.includes(`${page}.astro`) && !pageFiles.includes(`${page}/index.astro`)) {
+    throw new Error(
+      `src/content/${entry.id} has customPlacement, but it has no page of its own, so links to it would be dead. ` +
+        `Add one at ${page.slice(1)}.astro, or remove customPlacement.`,
+    );
+  }
+  return false;
+}
+
 /**
  * The site URL for an article: /issues/<issue>/<slug>, or /articles/<slug>
  * when it isn't part of an issue.

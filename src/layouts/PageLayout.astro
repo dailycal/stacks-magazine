@@ -1,5 +1,9 @@
 ---
-import type { ImageMetadata } from "astro";
+/**
+ * The site's standard page: BlankLayout plus the top bar, footer, print sale
+ * promotions and floating spin button.
+ */
+import type { ComponentProps } from "astro/types";
 import {
   formatIssueDate,
   formatPrice,
@@ -9,17 +13,13 @@ import {
 } from "../lib/issues";
 import { isDropdown, navLeft, navRight } from "../lib/navigation";
 import { withBase } from "../lib/path";
+import BlankLayout from "./BlankLayout.astro";
 import NavItems from "../components/NavItems.astro";
-import SEO from "../components/SEO.astro";
 import PrintSaleBox from "../components/PrintSaleBox.astro";
-import "../styles/global.css";
 import "../styles/page-layout.css";
 import footerBooks from "../assets/site/footer-books.png";
 import spiralStill from "../assets/site/spiral-still-1.png";
 import spiralAnim from "../assets/site/animations/spiral.gif";
-
-// Full-bleed features supply their own navigation, credits and issue link.
-const { immersive = false } = Astro.props;
 
 // The current issue number, shown in the folio strip.
 const currentIssue = getMostRecentIssueMeta().issue;
@@ -28,58 +28,20 @@ const currentIssue = getMostRecentIssueMeta().issue;
 // `printSale` in src/content/issues.json; ones that had already ended are
 // left out of the build). The newest is advertised in the bar above the nav
 // and the popup, with colors from its `color`.
-const printSales = immersive ? [] : getPrintSaleIssues();
+const printSales = getPrintSaleIssues();
 const printSaleIssue = printSales[0];
 const printSaleStyle = printSaleIssue && printSaleColorStyle(printSaleIssue.printSale);
 // [issue slug, sale end as an ISO timestamp] for every sale, for the <head>
 // script that hides a sale's promos once it ends after the build.
 const printSaleEnds = printSales.map((issue) => [issue.date, issue.printSale.expires]);
 
-// PageLayout component properties
-interface Props {
-  immersive?: boolean;
-  title: string;
-  headline?: string;
-  description?: string;
-  image?: ImageMetadata | string;
-  imageAlt?: string;
-  seoType?: "website" | "article";
-  publishedTime?: Date;
-  modifiedTime?: Date;
-  authors?: string[];
-  noindex?: boolean;
-  keywords?: string[];
-  includeSeo?: boolean;
-  // GA4 content group for this page (an article's section), so pageviews can
-  // be compared by section in Google Analytics.
-  contentGroup?: string;
+interface Props extends ComponentProps<typeof BlankLayout> {
   // Plays the old site's once-per-session spin loader over the page before
   // it fades in (see index.astro, the only page that sets this).
   showIntroSpin?: boolean;
 }
 
-const {
-  title,
-  headline,
-  description,
-  image,
-  imageAlt,
-  seoType,
-  publishedTime,
-  modifiedTime,
-  authors,
-  noindex,
-  keywords,
-  includeSeo = true,
-  contentGroup,
-  showIntroSpin = false,
-} = Astro.props;
-
-// Extra GA4 config for this page, inlined into the gtag snippet below
-// ("<" escaped so a value can't end the inline script early).
-const gaConfig = JSON.stringify(
-  contentGroup ? { content_group: contentGroup } : {},
-).replace(/</g, "\\u003c");
+const { showIntroSpin = false, ...pageProps } = Astro.props;
 
 // The mobile menu lists the links first, then each dropdown under its label.
 const navItems = [...navLeft, ...navRight];
@@ -87,21 +49,8 @@ const navLinks = navItems.filter((item) => !isDropdown(item));
 const navDropdowns = navItems.filter(isDropdown);
 ---
 
-<!doctype html>
-<html lang="en">
-  {/* Head Metadata */}
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="generator" content={Astro.generator} />
-    <link rel="icon" type="image/png" href={withBase("/favicon.png")} />
-    <link rel="icon" href={withBase("/favicon.ico")} />
-    <link
-      rel="alternate"
-      type="application/rss+xml"
-      title="Stacks Magazine"
-      href={new URL(withBase("/rss.xml"), Astro.site).href}
-    />
+<BlankLayout {...pageProps}>
+  <Fragment slot="head">
     {/*
       Print sale expiry: hides the promos (bar, popup, PrintSaleBox) of any
       sale that has ended since the site was built, so they stop showing
@@ -152,719 +101,679 @@ const navDropdowns = navItems.filter(isDropdown);
         </script>
       )
     }
-    {
-      includeSeo ? (
-        <SEO
-          title={title}
-          headline={headline}
-          description={description}
-          image={image}
-          imageAlt={imageAlt}
-          type={seoType}
-          publishedTime={publishedTime}
-          modifiedTime={modifiedTime}
-          authors={authors}
-          noindex={noindex}
-          keywords={keywords}
-        />
-      ) : (
-        <title>{title}</title>
-      )
-    }
+  </Fragment>
 
-    {/* Google tag (gtag.js) */}
-    {import.meta.env.PROD && (
+  {
+    showIntroSpin && (
+      <div id="intro-spin-overlay" class="intro-spin-overlay" aria-hidden="true">
+        <img src={spiralAnim.src} alt="" />
+      </div>
+    )
+  }
+
+  {/* Print sale bar: above the nav on every page while a sale is running */}
+  {
+    printSaleIssue && (
+      <div class="print-sale-bar" data-print-sale={printSaleIssue.date} style={printSaleStyle}>
+        <span>
+          {printSaleIssue.issue} ({formatIssueDate(printSaleIssue.date)}) is in print.
+        </span>
+        <a href={printSaleIssue.printSale.paymentLink} target="_blank" rel="noopener">
+          Order a copy for {formatPrice(printSaleIssue.printSale.price)} &rarr;
+        </a>
+      </div>
+    )
+  }
+  {/*
+    Print sale popup: the PrintSaleBox in a modal <dialog>, shown on page
+    load until the visitor dismisses it (the X, "Maybe later", Escape, a click outside it,
+    or following one of its links). The dismissal is remembered per issue in
+    localStorage, so a later issue's sale pops up again but this one
+    doesn't; just loading a page, or leaving it with the popup open, doesn't
+    count. Never opens once the sale has ended. The script is inline and
+    inside this condition so it only ships while a sale is running.
+  */}
+  {
+    printSaleIssue && (
       <>
-        <script async src="https://www.googletagmanager.com/gtag/js?id=G-VY3M2WNK9V"></script>
-        <script is:inline set:html={`
-          window.dataLayer = window.dataLayer || [];
-          function gtag(){dataLayer.push(arguments);}
-          gtag('js', new Date());
-
-          gtag('config', 'G-VY3M2WNK9V', ${gaConfig});
-        `} />
-      </>
-    )}
-  </head>
-  <body>
-    {
-      showIntroSpin && (
-        <div id="intro-spin-overlay" class="intro-spin-overlay" aria-hidden="true">
-          <img src={spiralAnim.src} alt="" />
-        </div>
-      )
-    }
-
-    {/* Print sale bar: above the nav on every page while a sale is running */}
-    {
-      printSaleIssue && (
-        <div class="print-sale-bar" data-print-sale={printSaleIssue.date} style={printSaleStyle}>
-          <span>
-            {printSaleIssue.issue} ({formatIssueDate(printSaleIssue.date)}) is in print.
-          </span>
-          <a href={printSaleIssue.printSale.paymentLink} target="_blank" rel="noopener">
-            Order a copy for {formatPrice(printSaleIssue.printSale.price)} &rarr;
-          </a>
-        </div>
-      )
-    }
-    {/*
-      Print sale popup: the PrintSaleBox in a modal <dialog>, shown on page
-      load until the visitor dismisses it (the X, "Maybe later", Escape, a click outside it,
-      or following one of its links). The dismissal is remembered per issue in
-      localStorage, so a later issue's sale pops up again but this one
-      doesn't; just loading a page, or leaving it with the popup open, doesn't
-      count. Never opens once the sale has ended. The script is inline and
-      inside this condition so it only ships while a sale is running.
-    */}
-    {
-      printSaleIssue && (
-        <>
-          <dialog
-            class="print-sale-popup"
-            data-print-sale={printSaleIssue.date}
-            data-print-sale-expires={printSaleIssue.printSale.expires}
-            style={printSaleStyle}
-            aria-label={`Order ${printSaleIssue.issue} in print`}
-          >
-            <button type="button" class="print-sale-popup-close" aria-label="Close" data-print-sale-popup-close>
-              &times;
-            </button>
-            <div class="print-sale-popup-body">
-              <PrintSaleBox issue={printSaleIssue} maybeLater />
-            </div>
-          </dialog>
-          <script is:inline>
-            (function () {
-              var popup = document.querySelector("dialog.print-sale-popup");
-              if (!popup) return;
-
-              // Delay before it opens, so it doesn't land on top of the page as
-              // it loads, and after the homepage's first-visit spin intro (~1.6s)
-              // if that's playing (see showIntroSpin above).
-              var DELAY_MS = 800;
-              var INTRO_SPIN_DELAY_MS = 2000;
-
-              var issue = popup.dataset.printSale;
-              var expires = Date.parse(popup.dataset.printSaleExpires);
-              var key = "stacks:printSalePopupSeen:" + issue;
-
-              // Whether this visitor has already dismissed this issue's popup.
-              // Treats unavailable storage (e.g. some private browsing modes) as
-              // dismissed, so the popup can't reappear on every page when a
-              // dismissal can't be remembered.
-              function alreadySeen() {
-                try {
-                  return localStorage.getItem(key) !== null;
-                } catch (e) {
-                  return true;
-                }
-              }
-
-              // Remembers the dismissal. The X, the backdrop and links save it
-              // right away in dismiss(), before a followed link starts leaving
-              // the page; every way of closing, Escape included, also ends in
-              // "close", which covers the rest. (Not "cancel": Chrome skips that
-              // on Escape when the visitor hasn't interacted with the page yet,
-              // as when this opens on load.) Leaving or reloading the page with
-              // the popup open never closes it, so that doesn't count.
-              function markDismissed() {
-                try {
-                  localStorage.setItem(key, new Date().toISOString());
-                } catch (e) {}
-              }
-              function dismiss() {
-                markDismissed();
-                popup.close();
-              }
-
-              // The X and the box's "Maybe later" button
-              popup.querySelectorAll("[data-print-sale-popup-close]").forEach(function (button) {
-                button.addEventListener("click", dismiss);
-              });
-              popup.addEventListener("click", function (event) {
-                // A click on the backdrop lands on the <dialog> itself. Following a
-                // link (to order) dismisses it too.
-                if (event.target === popup || event.target.closest("a")) dismiss();
-              });
-              popup.addEventListener("close", markDismissed);
-
-              if (Date.now() >= expires || alreadySeen()) return;
-              var introPlaying =
-                document.getElementById("intro-spin-overlay") &&
-                !document.documentElement.classList.contains("skip-intro-spin");
-
-              setTimeout(function () {
-                // Re-check: the sale may have ended, or it may have been dismissed
-                // in another tab, meanwhile
-                if (!popup.isConnected || Date.now() >= expires || alreadySeen()) return;
-                popup.showModal();
-              }, introPlaying ? INTRO_SPIN_DELAY_MS : DELAY_MS);
-            })();
-          </script>
-        </>
-      )
-    }
-
-    {!immersive && (<>
-    {/* Desktop header */}
-    <header class="site-header desktop-only" aria-label="Site navigation">
-      <nav id="nav-scroll" class="nav-scroll" aria-label="Primary sections">
-        {/* Left nav elements, packed toward the logo */}
-        <div class="nav-group nav-group-left">
-          <NavItems items={navLeft} />
-        </div>
-
-        {/* Center logo — absolutely positioned so it stays exactly centered
-            regardless of how much content is in the two groups either side. */}
-        <a class="nav-logo" href={withBase("/")} aria-label="Stacks">
-          <img src={withBase("/assets/site/stacks-logo.jpg")} alt="Stacks" width="220" height="65" loading="eager" decoding="async" />
-        </a>
-
-        {/* Right nav elements, packed toward the logo */}
-        <div class="nav-group nav-group-right">
-          <NavItems items={navRight} />
-        </div>
-      </nav>
-    </header>
-
-    {/* Mobile header */}
-    <header class="mobile-only" aria-label="Mobile navigation">
-      <div class="mobile-bar">
-        {/* Logo */}
-        <a class="mobile-logo" href={withBase("/")} aria-label="Stacks">
-          <img src={withBase("/assets/site/stacks-logo.jpg")} alt="Stacks" width="220" height="65" loading="eager" decoding="async" />
-        </a>
-
-        {/* Hamburger menu */}
-        <button
-          id="mobile-menu-toggle"
-          class="mobile-menu-toggle"
-          aria-expanded="false"
-          aria-controls="mobile-menu"
-          aria-label="Toggle menu"
+        <dialog
+          class="print-sale-popup"
+          data-print-sale={printSaleIssue.date}
+          data-print-sale-expires={printSaleIssue.printSale.expires}
+          style={printSaleStyle}
+          aria-label={`Order ${printSaleIssue.issue} in print`}
         >
-          <span class="line"></span><span class="line"></span><span class="line"
-          ></span>
-        </button>
+          <button type="button" class="print-sale-popup-close" aria-label="Close" data-print-sale-popup-close>
+            &times;
+          </button>
+          <div class="print-sale-popup-body">
+            <PrintSaleBox issue={printSaleIssue} maybeLater />
+          </div>
+        </dialog>
+        <script is:inline>
+          (function () {
+            var popup = document.querySelector("dialog.print-sale-popup");
+            if (!popup) return;
+
+            // Delay before it opens, so it doesn't land on top of the page as
+            // it loads, and after the homepage's first-visit spin intro (~1.6s)
+            // if that's playing (see showIntroSpin above).
+            var DELAY_MS = 800;
+            var INTRO_SPIN_DELAY_MS = 2000;
+
+            var issue = popup.dataset.printSale;
+            var expires = Date.parse(popup.dataset.printSaleExpires);
+            var key = "stacks:printSalePopupSeen:" + issue;
+
+            // Whether this visitor has already dismissed this issue's popup.
+            // Treats unavailable storage (e.g. some private browsing modes) as
+            // dismissed, so the popup can't reappear on every page when a
+            // dismissal can't be remembered.
+            function alreadySeen() {
+              try {
+                return localStorage.getItem(key) !== null;
+              } catch (e) {
+                return true;
+              }
+            }
+
+            // Remembers the dismissal. The X, the backdrop and links save it
+            // right away in dismiss(), before a followed link starts leaving
+            // the page; every way of closing, Escape included, also ends in
+            // "close", which covers the rest. (Not "cancel": Chrome skips that
+            // on Escape when the visitor hasn't interacted with the page yet,
+            // as when this opens on load.) Leaving or reloading the page with
+            // the popup open never closes it, so that doesn't count.
+            function markDismissed() {
+              try {
+                localStorage.setItem(key, new Date().toISOString());
+              } catch (e) {}
+            }
+            function dismiss() {
+              markDismissed();
+              popup.close();
+            }
+
+            // The X and the box's "Maybe later" button
+            popup.querySelectorAll("[data-print-sale-popup-close]").forEach(function (button) {
+              button.addEventListener("click", dismiss);
+            });
+            popup.addEventListener("click", function (event) {
+              // A click on the backdrop lands on the <dialog> itself. Following a
+              // link (to order) dismisses it too.
+              if (event.target === popup || event.target.closest("a")) dismiss();
+            });
+            popup.addEventListener("close", markDismissed);
+
+            if (Date.now() >= expires || alreadySeen()) return;
+            var introPlaying =
+              document.getElementById("intro-spin-overlay") &&
+              !document.documentElement.classList.contains("skip-intro-spin");
+
+            setTimeout(function () {
+              // Re-check: the sale may have ended, or it may have been dismissed
+              // in another tab, meanwhile
+              if (!popup.isConnected || Date.now() >= expires || alreadySeen()) return;
+              popup.showModal();
+            }, introPlaying ? INTRO_SPIN_DELAY_MS : DELAY_MS);
+          })();
+        </script>
+      </>
+    )
+  }
+
+  {/* Desktop header */}
+  <header class="site-header desktop-only" aria-label="Site navigation">
+    <nav id="nav-scroll" class="nav-scroll" aria-label="Primary sections">
+      {/* Left nav elements, packed toward the logo */}
+      <div class="nav-group nav-group-left">
+        <NavItems items={navLeft} />
       </div>
 
-      {/* Mobile navigation menu dropdown */}
-      <nav id="mobile-menu" class="mobile-menu" aria-label="Mobile menu">
-        {
-          navLinks.map((item, i) =>
-            item.gif ? (
-              <a
-                href={item.href}
-                class="nav-item has-gif"
-                data-gif={item.gif}
-                style={`--delay:${i * 0.1}s`}
-              >
-                <span class="nav-text">{item.label}</span>
-              </a>
-            ) : (
-              <a href={item.href} class="nav-item">
-                {item.label}
-              </a>
-            ),
-          )
-        }
+      {/* Center logo — absolutely positioned so it stays exactly centered
+          regardless of how much content is in the two groups either side. */}
+      <a class="nav-logo" href={withBase("/")} aria-label="Stacks">
+        <img src={withBase("/assets/site/stacks-logo.jpg")} alt="Stacks" width="220" height="65" loading="eager" decoding="async" />
+      </a>
 
-        {
-          navDropdowns.map((dropdown) => (
-            <>
-              {dropdown.href === undefined ? (
-                <span class="nav-item separator" aria-hidden="true">{dropdown.label}</span>
-              ) : (
-                <a href={dropdown.href} class="nav-item separator">{dropdown.label}</a>
-              )}
-              {dropdown.items.map((link) => (
-                <a href={link.href} class="nav-item">{link.label}</a>
-              ))}
-            </>
-          ))
-        }
-      </nav>
-    </header>
+      {/* Right nav elements, packed toward the logo */}
+      <div class="nav-group nav-group-right">
+        <NavItems items={navRight} />
+      </div>
+    </nav>
+  </header>
 
-    {/* Folio section */}
-    <div class="folio">
-      {/* Desktop folio */}
-      <div class="folio-inner">
-        <div id="folio-cluster" class="folio-cluster">
-          {/* Date */}
-          <div class="folio-left">
-            <span id="folio-date" class="folio-item"></span>
-          </div>
+  {/* Mobile header */}
+  <header class="mobile-only" aria-label="Mobile navigation">
+    <div class="mobile-bar">
+      {/* Logo */}
+      <a class="mobile-logo" href={withBase("/")} aria-label="Stacks">
+        <img src={withBase("/assets/site/stacks-logo.jpg")} alt="Stacks" width="220" height="65" loading="eager" decoding="async" />
+      </a>
 
-          {/* Publication */}
-          <div class="folio-center" aria-label="Publication">
-            <span class="folio-sep" aria-hidden="true">●</span>
+      {/* Hamburger menu */}
+      <button
+        id="mobile-menu-toggle"
+        class="mobile-menu-toggle"
+        aria-expanded="false"
+        aria-controls="mobile-menu"
+        aria-label="Toggle menu"
+      >
+        <span class="line"></span><span class="line"></span><span class="line"
+        ></span>
+      </button>
+    </div>
+
+    {/* Mobile navigation menu dropdown */}
+    <nav id="mobile-menu" class="mobile-menu" aria-label="Mobile menu">
+      {
+        navLinks.map((item, i) =>
+          item.gif ? (
             <a
-              class="folio-item"
-              href="https://dailycal.org"
-              target="_blank"
-              rel="noopener">The Daily Californian</a
+              href={item.href}
+              class="nav-item has-gif"
+              data-gif={item.gif}
+              style={`--delay:${i * 0.1}s`}
             >
-            {currentIssue && (
-              <span class="folio-sep" aria-hidden="true">●</span>
-            )}
-          </div>
+              <span class="nav-text">{item.label}</span>
+            </a>
+          ) : (
+            <a href={item.href} class="nav-item">
+              {item.label}
+            </a>
+          ),
+        )
+      }
 
-          {/* Current issue */}
+      {
+        navDropdowns.map((dropdown) => (
+          <>
+            {dropdown.href === undefined ? (
+              <span class="nav-item separator" aria-hidden="true">{dropdown.label}</span>
+            ) : (
+              <a href={dropdown.href} class="nav-item separator">{dropdown.label}</a>
+            )}
+            {dropdown.items.map((link) => (
+              <a href={link.href} class="nav-item">{link.label}</a>
+            ))}
+          </>
+        ))
+      }
+    </nav>
+  </header>
+
+  {/* Folio section */}
+  <div class="folio">
+    {/* Desktop folio */}
+    <div class="folio-inner">
+      <div id="folio-cluster" class="folio-cluster">
+        {/* Date */}
+        <div class="folio-left">
+          <span id="folio-date" class="folio-item"></span>
+        </div>
+
+        {/* Publication */}
+        <div class="folio-center" aria-label="Publication">
+          <span class="folio-sep" aria-hidden="true">●</span>
+          <a
+            class="folio-item"
+            href="https://dailycal.org"
+            target="_blank"
+            rel="noopener">The Daily Californian</a
+          >
           {currentIssue && (
-            <div class="folio-right">
-              <span class="folio-item">{currentIssue}</span>
-            </div>
+            <span class="folio-sep" aria-hidden="true">●</span>
           )}
         </div>
-      </div>
-
-      {/* Mobile folio */}
-      <div class="folio-mobile">
-        {/* Publication */}
-        <a
-          class="folio-item"
-          href="https://dailycal.org"
-          target="_blank"
-          rel="noopener">The Daily Californian</a
-        >
 
         {/* Current issue */}
-        {
-          currentIssue && (
-            <>
-              <span class="folio-dot" aria-hidden="true">
-                ●
-              </span>
-              <span class="folio-item">{currentIssue}</span>
-            </>
-          )
-        }
+        {currentIssue && (
+          <div class="folio-right">
+            <span class="folio-item">{currentIssue}</span>
+          </div>
+        )}
       </div>
     </div>
 
-    </>)}
+    {/* Mobile folio */}
+    <div class="folio-mobile">
+      {/* Publication */}
+      <a
+        class="folio-item"
+        href="https://dailycal.org"
+        target="_blank"
+        rel="noopener">The Daily Californian</a
+      >
 
-    {/* Main content slot */}
-    <main class:list={[{ "intro-fade-content": showIntroSpin }]}>
-      <slot />
-    </main>
+      {/* Current issue */}
+      {
+        currentIssue && (
+          <>
+            <span class="folio-dot" aria-hidden="true">
+              ●
+            </span>
+            <span class="folio-item">{currentIssue}</span>
+          </>
+        )
+      }
+    </div>
+  </div>
 
-    {!immersive && (<>
-    {/* Footer */}
-    <footer class="site-footer-main" id="global-footer" role="contentinfo">
-      <div class="footer-inner">
-        <div class="footer-spin"></div>
+  {/* Main content slot */}
+  <main class:list={[{ "intro-fade-content": showIntroSpin }]}>
+    <slot />
+  </main>
 
-        <div class="footer-left">
-          {/* Location and Datetime */}
-          <div class="footer-block" id="block-time">
-            <div class="footer-title" id="time-title">Berkeley, CA</div>
-            <div class="footer-value footer-mainfont">
-              <span id="berkeley-time">—</span>
-            </div>
-          </div>
+  {/* Footer */}
+  <footer class="site-footer-main" id="global-footer" role="contentinfo">
+    <div class="footer-inner">
+      <div class="footer-spin"></div>
 
-          {/* Coordinates */}
-          <div class="footer-block">
-            <div class="footer-title">The Daily Cal</div>
-            <div class="footer-value footer-mainfont">
-              <span id="coords">37.8715° N, 122.2730° W</span>
-            </div>
+      <div class="footer-left">
+        {/* Location and Datetime */}
+        <div class="footer-block" id="block-time">
+          <div class="footer-title" id="time-title">Berkeley, CA</div>
+          <div class="footer-value footer-mainfont">
+            <span id="berkeley-time">—</span>
           </div>
         </div>
 
-        {/* Books icon */}
-        <div class="footer-right">
-          <img class="footer-books" src={footerBooks.src} alt="Books" />
+        {/* Coordinates */}
+        <div class="footer-block">
+          <div class="footer-title">The Daily Cal</div>
+          <div class="footer-value footer-mainfont">
+            <span id="coords">37.8715° N, 122.2730° W</span>
+          </div>
         </div>
       </div>
-    </footer>
 
-    {/* Floating spin button */}
-    <button
-      id="floating-spin-btn"
-      class="floating-spin-btn"
-      aria-label="Spin website"
-    >
-      <img
-        id="spin-gif-btn"
-        src={spiralStill.src}
-        alt="Spin"
-        data-still={spiralStill.src}
-        data-anim={spiralAnim.src}
-      />
-    </button>
+      {/* Books icon */}
+      <div class="footer-right">
+        <img class="footer-books" src={footerBooks.src} alt="Books" />
+      </div>
+    </div>
+  </footer>
 
-    </>)}
+  {/* Floating spin button */}
+  <button
+    id="floating-spin-btn"
+    class="floating-spin-btn"
+    aria-label="Spin website"
+  >
+    <img
+      id="spin-gif-btn"
+      src={spiralStill.src}
+      alt="Spin"
+      data-still={spiralStill.src}
+      data-anim={spiralAnim.src}
+    />
+  </button>
 
-    <script>
-      // Init folio date
-      (function () {
-        const el = document.getElementById("folio-date");
-        if (!el) return;
-        const nowLA = new Date(
-          new Date().toLocaleString("en-US", {
-            timeZone: "America/Los_Angeles",
-          }),
-        );
-        const wd = nowLA.toLocaleString("en-US", { weekday: "long" });
-        let m = nowLA.toLocaleString("en-US", { month: "short" });
+  <script>
+    // Init folio date
+    (function () {
+      const el = document.getElementById("folio-date");
+      if (!el) return;
+      const nowLA = new Date(
+        new Date().toLocaleString("en-US", {
+          timeZone: "America/Los_Angeles",
+        }),
+      );
+      const wd = nowLA.toLocaleString("en-US", { weekday: "long" });
+      let m = nowLA.toLocaleString("en-US", { month: "short" });
+      if (m !== "May") m += ".";
+      const d = String(nowLA.getDate()).padStart(2, "0");
+      const y = nowLA.getFullYear();
+      el.textContent = `${wd}, ${m} ${d}, ${y}`;
+    })();
+
+    // Clock and BERKELEY TIME logic
+    let toggleBerkeleyTime: () => void;
+
+    (function () {
+      const clockEl = document.getElementById("berkeley-time");
+      if (!clockEl) return;
+      const titleEl = document.getElementById("time-title");
+      const tz = "America/Los_Angeles";
+
+      let shifted = false;
+
+      // Format date and time
+      const fmt = (d: Date) => {
+        let m = d.toLocaleString("en-US", { month: "short", timeZone: tz });
         if (m !== "May") m += ".";
-        const d = String(nowLA.getDate()).padStart(2, "0");
-        const y = nowLA.getFullYear();
-        el.textContent = `${wd}, ${m} ${d}, ${y}`;
-      })();
 
-      // Clock and BERKELEY TIME logic
-      let toggleBerkeleyTime: () => void;
+        const day = d.toLocaleString("en-US", {
+          day: "2-digit",
+          timeZone: tz,
+        });
+        const t = d.toLocaleString("en-US", {
+          hour: "numeric",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: true,
+          timeZone: tz,
+        });
+        return `${m} ${day} · ${t}`;
+      };
 
-      (function () {
-        const clockEl = document.getElementById("berkeley-time");
-        if (!clockEl) return;
-        const titleEl = document.getElementById("time-title");
-        const tz = "America/Los_Angeles";
+      // Tick the clock
+      function tick() {
+        const now = new Date();
+        const show = new Date(now.getTime() - (shifted ? 10 * 60000 : 0));
+        if (clockEl) clockEl.textContent = fmt(show);
+      }
+      setInterval(tick, 250);
+      tick();
 
-        let shifted = false;
-
-        // Format date and time
-        const fmt = (d: Date) => {
-          let m = d.toLocaleString("en-US", { month: "short", timeZone: tz });
-          if (m !== "May") m += ".";
-
-          const day = d.toLocaleString("en-US", {
-            day: "2-digit",
-            timeZone: tz,
-          });
-          const t = d.toLocaleString("en-US", {
-            hour: "numeric",
-            minute: "2-digit",
-            second: "2-digit",
-            hour12: true,
-            timeZone: tz,
-          });
-          return `${m} ${day} · ${t}`;
-        };
-
-        // Tick the clock
-        function tick() {
-          const now = new Date();
-          const show = new Date(now.getTime() - (shifted ? 10 * 60000 : 0));
-          if (clockEl) clockEl.textContent = fmt(show);
-        }
-        setInterval(tick, 250);
+      // Set (and apply) the BERKELEY TIME state
+      function setShifted(value: boolean) {
+        shifted = value;
+        if (titleEl)
+          titleEl.textContent = shifted ? "BERKELEY TIME" : "Berkeley, CA";
         tick();
-
-        // Set (and apply) the BERKELEY TIME state
-        function setShifted(value: boolean) {
-          shifted = value;
-          if (titleEl)
-            titleEl.textContent = shifted ? "BERKELEY TIME" : "Berkeley, CA";
-          tick();
-        }
-
-        // Toggle BERKELEY TIME
-        toggleBerkeleyTime = function () {
-          setShifted(!shifted);
-        };
-
-        // BERKELEY TIME hit box
-        const block = document.getElementById("block-time");
-
-        // Show/hide BERKELEY TIME on hover
-        block?.addEventListener("pointerenter", (e) => {
-          if (e.pointerType !== "mouse" && e.pointerType !== "pen") return;
-          setShifted(true);
-        });
-
-        block?.addEventListener("pointerleave", (e) => {
-          if (e.pointerType !== "mouse" && e.pointerType !== "pen") return;
-          setShifted(false);
-        });
-
-        // Toggle BERKELEY TIME on touch tap
-        block?.addEventListener("pointerup", (e) => {
-          if (e.pointerType !== "touch") return;
-          toggleBerkeleyTime();
-        });
-      })();
-
-      // A GIF's URL with a unique query, so it plays from the start again
-      function restarted(src: string) {
-        return `${src}${src.includes("?") ? "&" : "?"}t=${Date.now()}`;
       }
 
-      // Init desktop navigation GIFs
-      (function () {
-        if (!matchMedia("(hover:hover) and (pointer:fine)").matches) return;
+      // Toggle BERKELEY TIME
+      toggleBerkeleyTime = function () {
+        setShifted(!shifted);
+      };
 
-        const rail = document.getElementById("nav-scroll");
-        if (!rail) return;
+      // BERKELEY TIME hit box
+      const block = document.getElementById("block-time");
 
-        const items = Array.from(rail.querySelectorAll("a.nav-item"));
+      // Show/hide BERKELEY TIME on hover
+      block?.addEventListener("pointerenter", (e) => {
+        if (e.pointerType !== "mouse" && e.pointerType !== "pen") return;
+        setShifted(true);
+      });
 
-        // Iterate over nav items
-        items.forEach((a) => {
-          const gifSrc = a.getAttribute("data-gif");
-          if (!gifSrc) return;
+      block?.addEventListener("pointerleave", (e) => {
+        if (e.pointerType !== "mouse" && e.pointerType !== "pen") return;
+        setShifted(false);
+      });
 
-          // Add mouse enter event to show GIF
-          a.addEventListener("mouseenter", () => {
-            const old = a.querySelector("img.nav-gif");
+      // Toggle BERKELEY TIME on touch tap
+      block?.addEventListener("pointerup", (e) => {
+        if (e.pointerType !== "touch") return;
+        toggleBerkeleyTime();
+      });
+    })();
+
+    // A GIF's URL with a unique query, so it plays from the start again
+    function restarted(src: string) {
+      return `${src}${src.includes("?") ? "&" : "?"}t=${Date.now()}`;
+    }
+
+    // Init desktop navigation GIFs
+    (function () {
+      if (!matchMedia("(hover:hover) and (pointer:fine)").matches) return;
+
+      const rail = document.getElementById("nav-scroll");
+      if (!rail) return;
+
+      const items = Array.from(rail.querySelectorAll("a.nav-item"));
+
+      // Iterate over nav items
+      items.forEach((a) => {
+        const gifSrc = a.getAttribute("data-gif");
+        if (!gifSrc) return;
+
+        // Add mouse enter event to show GIF
+        a.addEventListener("mouseenter", () => {
+          const old = a.querySelector("img.nav-gif");
+          if (old) old.remove();
+
+          const img = new Image();
+          img.className = "nav-gif";
+          img.alt = "";
+          img.decoding = "async";
+          img.src = restarted(gifSrc);
+
+          a.appendChild(img);
+
+          // Hide GIF after timeout
+          setTimeout(() => {
+            if (!img.isConnected) return;
+            img.classList.add("fadeout");
+            setTimeout(() => img.remove(), 160);
+          }, 1200);
+        });
+
+        // Add mouse leave event to hide GIF
+        a.addEventListener("mouseleave", () => {
+          const old = a.querySelector("img.nav-gif");
+          if (old) {
+            old.classList.add("fadeout");
+            setTimeout(() => old.remove(), 160);
+          }
+        });
+      });
+    })();
+
+    // Init click-toggled dropdowns (the ones that aren't links themselves,
+    // so they need a click to open rather than relying on :hover)
+    (function () {
+      const groups = document.querySelectorAll<HTMLElement>(
+        "[data-click-dropdown]",
+      );
+      if (groups.length === 0) return;
+
+      function close(group: HTMLElement) {
+        group.classList.remove("open");
+        const button = group.querySelector<HTMLElement>("[aria-expanded]");
+        button?.setAttribute("aria-expanded", "false");
+        // Also drop focus: the dropdown is shown by CSS on :focus-within
+        // too (for keyboard use on the hover-based dropdowns), so leaving
+        // the button focused would keep this one open regardless of the
+        // "open" class above.
+        if (document.activeElement === button) button?.blur();
+      }
+
+      groups.forEach((group) => {
+        const button = group.querySelector("button");
+        button?.addEventListener("click", () => {
+          const isOpen = group.classList.toggle("open");
+          button.setAttribute("aria-expanded", isOpen ? "true" : "false");
+        });
+      });
+
+      // Close on an outside click, or Escape, or the menu's own links
+      document.addEventListener("click", (e) => {
+        groups.forEach((group) => {
+          if (!group.contains(e.target as Node)) close(group);
+        });
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") groups.forEach(close);
+      });
+    })();
+
+    // Init mobile menu toggle + sequential GIF player
+    (function () {
+      const btn = document.getElementById("mobile-menu-toggle");
+      const menu = document.getElementById("mobile-menu");
+      if (!btn || !menu) return;
+
+      let sequenceTimeouts: ReturnType<typeof setTimeout>[] = [];
+
+      // The menu is fixed just below where the sticky header normally
+      // sits, but something above the header (the print sale bar) can push
+      // the header further down until that scrolls away. Keep the menu
+      // under wherever the header actually is: when it opens, and on scroll
+      // or resize while it's open (iOS can still scroll the page, and
+      // rotating reflows the bar).
+      const header = btn.closest<HTMLElement>(".mobile-only");
+      function positionMenu() {
+        menu!.style.top = "";
+        const headerBottom = header?.getBoundingClientRect().bottom ?? 0;
+        const defaultTop = parseFloat(getComputedStyle(menu!).top) || 0;
+        if (headerBottom > defaultTop) menu!.style.top = `${headerBottom}px`;
+      }
+      const repositionIfOpen = () => {
+        if (menu!.classList.contains("open")) positionMenu();
+      };
+      window.addEventListener("scroll", repositionIfOpen, { passive: true });
+      window.addEventListener("resize", repositionIfOpen);
+
+      // Open or close the mobile menu dropdown
+      function setOpen(isOpen: boolean) {
+        if (menu!.classList.contains("open") === isOpen) return;
+        menu!.classList.toggle("open", isOpen);
+        btn!.setAttribute("aria-expanded", isOpen ? "true" : "false");
+        btn!.classList.toggle("active", isOpen);
+
+        // Clear previous GIF sequence
+        sequenceTimeouts.forEach(clearTimeout);
+        sequenceTimeouts = [];
+
+        const gifLinks = Array.from(
+          menu!.querySelectorAll(".nav-item.has-gif"),
+        );
+
+        if (isOpen) {
+          positionMenu();
+          document.body.style.overflow = "hidden";
+
+          // Sequentially init GIFs for each link
+          gifLinks.forEach((link) => {
+            const old = link.querySelector("img.mobile-nav-gif");
             if (old) old.remove();
 
+            const src = link.getAttribute("data-gif");
+            if (!src) return;
+
             const img = new Image();
-            img.className = "nav-gif";
+            img.className = "mobile-nav-gif";
             img.alt = "";
-            img.decoding = "async";
-            img.src = restarted(gifSrc);
-
-            a.appendChild(img);
-
-            // Hide GIF after timeout
-            setTimeout(() => {
-              if (!img.isConnected) return;
-              img.classList.add("fadeout");
-              setTimeout(() => img.remove(), 160);
-            }, 1200);
+            img.src = restarted(src);
+            link.appendChild(img);
           });
 
-          // Add mouse leave event to hide GIF
-          a.addEventListener("mouseleave", () => {
-            const old = a.querySelector("img.nav-gif");
-            if (old) {
-              old.classList.add("fadeout");
-              setTimeout(() => old.remove(), 160);
-            }
-          });
-        });
-      })();
+          const PLAY_DURATION = 1800;
 
-      // Init click-toggled dropdowns (the ones that aren't links themselves,
-      // so they need a click to open rather than relying on :hover)
-      (function () {
-        const groups = document.querySelectorAll<HTMLElement>(
-          "[data-click-dropdown]",
+          // Sequentially play GIFs for each link
+          gifLinks.forEach((link, index) => {
+            const startTime = index * PLAY_DURATION;
+            const endTime = startTime + PLAY_DURATION;
+
+            const t1 = setTimeout(() => {
+              const img = link.querySelector(".mobile-nav-gif");
+              if (img) img.classList.add("playing");
+            }, startTime);
+
+            const t2 = setTimeout(() => {
+              const img = link.querySelector(".mobile-nav-gif");
+              if (img) {
+                img.classList.remove("playing");
+                img.classList.add("finished");
+              }
+            }, endTime);
+
+            sequenceTimeouts.push(t1, t2);
+          });
+        } else {
+          document.body.style.overflow = "";
+          const gifs = menu!.querySelectorAll("img.mobile-nav-gif");
+          gifs.forEach((g) => g.remove());
+        }
+      }
+
+      btn.addEventListener("click", () =>
+        setOpen(!menu.classList.contains("open")),
+      );
+
+      // Close on Escape, and when the viewport grows to the desktop layout
+      // (where the menu is hidden but would otherwise leave scrolling locked)
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") setOpen(false);
+      });
+      matchMedia("(min-width:1024px)").addEventListener("change", (e) => {
+        if (e.matches) setOpen(false);
+      });
+    })();
+
+    // Init spin functionality + books trigger
+    (function () {
+      const btn = document.getElementById("floating-spin-btn");
+      const img = document.getElementById(
+        "spin-gif-btn",
+      ) as HTMLImageElement | null;
+      const booksBtn = document.querySelector(
+        ".footer-right",
+      ) as HTMLElement | null;
+
+      if (!btn || !img) return;
+
+      const baseStillSrc = img.getAttribute("data-still")!;
+      const baseAnimSrc = img.getAttribute("data-anim")!;
+
+      // Run the spin animation
+      function runSpinAnimation() {
+        const sep = baseAnimSrc.includes("?") ? "&" : "?";
+        img!.src = baseAnimSrc + sep + "r=" + Date.now();
+        setTimeout(() => {
+          img!.src = baseStillSrc;
+        }, 1200);
+
+        const root = document.documentElement;
+
+        root.classList.remove("spin-once");
+        void root.offsetWidth;
+        root.classList.add("spin-once");
+
+        // Remove the spin-once class after the animation ends
+        root.addEventListener(
+          "animationend",
+          () => {
+            root.classList.remove("spin-once");
+          },
+          { once: true },
         );
-        if (groups.length === 0) return;
+      }
 
-        function close(group: HTMLElement) {
-          group.classList.remove("open");
-          const button = group.querySelector<HTMLElement>("[aria-expanded]");
-          button?.setAttribute("aria-expanded", "false");
-          // Also drop focus: the dropdown is shown by CSS on :focus-within
-          // too (for keyboard use on the hover-based dropdowns), so leaving
-          // the button focused would keep this one open regardless of the
-          // "open" class above.
-          if (document.activeElement === button) button?.blur();
-        }
+      // Trigger spin on click
+      btn.addEventListener("click", runSpinAnimation);
 
-        groups.forEach((group) => {
-          const button = group.querySelector("button");
-          button?.addEventListener("click", () => {
-            const isOpen = group.classList.toggle("open");
-            button.setAttribute("aria-expanded", isOpen ? "true" : "false");
-          });
-        });
-
-        // Close on an outside click, or Escape, or the menu's own links
-        document.addEventListener("click", (e) => {
-          groups.forEach((group) => {
-            if (!group.contains(e.target as Node)) close(group);
-          });
-        });
-        document.addEventListener("keydown", (e) => {
-          if (e.key === "Escape") groups.forEach(close);
-        });
-      })();
-
-      // Init mobile menu toggle + sequential GIF player
-      (function () {
-        const btn = document.getElementById("mobile-menu-toggle");
-        const menu = document.getElementById("mobile-menu");
-        if (!btn || !menu) return;
-
-        let sequenceTimeouts: ReturnType<typeof setTimeout>[] = [];
-
-        // The menu is fixed just below where the sticky header normally
-        // sits, but something above the header (the print sale bar) can push
-        // the header further down until that scrolls away. Keep the menu
-        // under wherever the header actually is: when it opens, and on scroll
-        // or resize while it's open (iOS can still scroll the page, and
-        // rotating reflows the bar).
-        const header = btn.closest<HTMLElement>(".mobile-only");
-        function positionMenu() {
-          menu!.style.top = "";
-          const headerBottom = header?.getBoundingClientRect().bottom ?? 0;
-          const defaultTop = parseFloat(getComputedStyle(menu!).top) || 0;
-          if (headerBottom > defaultTop) menu!.style.top = `${headerBottom}px`;
-        }
-        const repositionIfOpen = () => {
-          if (menu!.classList.contains("open")) positionMenu();
-        };
-        window.addEventListener("scroll", repositionIfOpen, { passive: true });
-        window.addEventListener("resize", repositionIfOpen);
-
-        // Open or close the mobile menu dropdown
-        function setOpen(isOpen: boolean) {
-          if (menu!.classList.contains("open") === isOpen) return;
-          menu!.classList.toggle("open", isOpen);
-          btn!.setAttribute("aria-expanded", isOpen ? "true" : "false");
-          btn!.classList.toggle("active", isOpen);
-
-          // Clear previous GIF sequence
-          sequenceTimeouts.forEach(clearTimeout);
-          sequenceTimeouts = [];
-
-          const gifLinks = Array.from(
-            menu!.querySelectorAll(".nav-item.has-gif"),
-          );
-
-          if (isOpen) {
-            positionMenu();
-            document.body.style.overflow = "hidden";
-
-            // Sequentially init GIFs for each link
-            gifLinks.forEach((link) => {
-              const old = link.querySelector("img.mobile-nav-gif");
-              if (old) old.remove();
-
-              const src = link.getAttribute("data-gif");
-              if (!src) return;
-
-              const img = new Image();
-              img.className = "mobile-nav-gif";
-              img.alt = "";
-              img.src = restarted(src);
-              link.appendChild(img);
-            });
-
-            const PLAY_DURATION = 1800;
-
-            // Sequentially play GIFs for each link
-            gifLinks.forEach((link, index) => {
-              const startTime = index * PLAY_DURATION;
-              const endTime = startTime + PLAY_DURATION;
-
-              const t1 = setTimeout(() => {
-                const img = link.querySelector(".mobile-nav-gif");
-                if (img) img.classList.add("playing");
-              }, startTime);
-
-              const t2 = setTimeout(() => {
-                const img = link.querySelector(".mobile-nav-gif");
-                if (img) {
-                  img.classList.remove("playing");
-                  img.classList.add("finished");
-                }
-              }, endTime);
-
-              sequenceTimeouts.push(t1, t2);
-            });
-          } else {
-            document.body.style.overflow = "";
-            const gifs = menu!.querySelectorAll("img.mobile-nav-gif");
-            gifs.forEach((g) => g.remove());
+      // Trigger BERKELEY TIME on books click
+      if (booksBtn) {
+        booksBtn.style.cursor = "pointer";
+        booksBtn.addEventListener("click", function () {
+          if (typeof toggleBerkeleyTime === "function") {
+            toggleBerkeleyTime();
           }
-        }
-
-        btn.addEventListener("click", () =>
-          setOpen(!menu.classList.contains("open")),
-        );
-
-        // Close on Escape, and when the viewport grows to the desktop layout
-        // (where the menu is hidden but would otherwise leave scrolling locked)
-        document.addEventListener("keydown", (e) => {
-          if (e.key === "Escape") setOpen(false);
         });
-        matchMedia("(min-width:1024px)").addEventListener("change", (e) => {
-          if (e.matches) setOpen(false);
-        });
-      })();
+      }
+    })();
+  </script>
 
-      // Init spin functionality + books trigger
-      (function () {
-        const btn = document.getElementById("floating-spin-btn");
-        const img = document.getElementById(
-          "spin-gif-btn",
-        ) as HTMLImageElement | null;
-        const booksBtn = document.querySelector(
-          ".footer-right",
-        ) as HTMLElement | null;
+  {
+    showIntroSpin && (
+      <script>
+        // Plays the spin overlay once per browser session: fade the page
+        // content in shortly after it starts, then hide the overlay once
+        // it's done, matching the old site's loader timing.
+        (function () {
+          if (document.documentElement.classList.contains("skip-intro-spin"))
+            return;
 
-        if (!btn || !img) return;
+          const overlay = document.getElementById("intro-spin-overlay");
+          const content = document.querySelector(".intro-fade-content");
+          if (!overlay || !content) return;
 
-        const baseStillSrc = img.getAttribute("data-still")!;
-        const baseAnimSrc = img.getAttribute("data-anim")!;
+          const BEGIN_FADE_MS = 100;
+          const HIDE_MS = 1600;
 
-        // Run the spin animation
-        function runSpinAnimation() {
-          const sep = baseAnimSrc.includes("?") ? "&" : "?";
-          img!.src = baseAnimSrc + sep + "r=" + Date.now();
+          setTimeout(() => content.classList.add("fading"), BEGIN_FADE_MS);
           setTimeout(() => {
-            img!.src = baseStillSrc;
-          }, 1200);
-
-          const root = document.documentElement;
-
-          root.classList.remove("spin-once");
-          void root.offsetWidth;
-          root.classList.add("spin-once");
-
-          // Remove the spin-once class after the animation ends
-          root.addEventListener(
-            "animationend",
-            () => {
-              root.classList.remove("spin-once");
-            },
-            { once: true },
-          );
-        }
-
-        // Trigger spin on click
-        btn.addEventListener("click", runSpinAnimation);
-
-        // Trigger BERKELEY TIME on books click
-        if (booksBtn) {
-          booksBtn.style.cursor = "pointer";
-          booksBtn.addEventListener("click", function () {
-            if (typeof toggleBerkeleyTime === "function") {
-              toggleBerkeleyTime();
-            }
-          });
-        }
-      })();
-    </script>
-
-    {
-      showIntroSpin && (
-        <script>
-          // Plays the spin overlay once per browser session: fade the page
-          // content in shortly after it starts, then hide the overlay once
-          // it's done, matching the old site's loader timing.
-          (function () {
-            if (document.documentElement.classList.contains("skip-intro-spin"))
-              return;
-
-            const overlay = document.getElementById("intro-spin-overlay");
-            const content = document.querySelector(".intro-fade-content");
-            if (!overlay || !content) return;
-
-            const BEGIN_FADE_MS = 100;
-            const HIDE_MS = 1600;
-
-            setTimeout(() => content.classList.add("fading"), BEGIN_FADE_MS);
-            setTimeout(() => {
-              overlay.classList.add("hidden");
-              content.classList.add("visible");
-              try {
-                sessionStorage.setItem("stacksIntroSpinShown", "1");
-              } catch (e) {}
-            }, HIDE_MS);
-          })();
-        </script>
-      )
-    }
-  </body>
-</html>
+            overlay.classList.add("hidden");
+            content.classList.add("visible");
+            try {
+              sessionStorage.setItem("stacksIntroSpinShown", "1");
+            } catch (e) {}
+          }, HIDE_MS);
+        })();
+      </script>
+    )
+  }
+</BlankLayout>

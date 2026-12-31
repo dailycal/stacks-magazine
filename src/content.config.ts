@@ -49,6 +49,11 @@ const articles = defineCollection({
 			// Hide the featured image on the article page itself (it still appears on
 			// cards and social previews) when the body already opens with that image.
 			skipFeaturedImage: z.boolean().default(false),
+			// The article has its own page file in src/pages (e.g.
+			// issues/december-2026/flock.astro), so the default article page isn't
+			// built for it. The build fails if that page isn't at the article's URL
+			// (usesDefaultPage() in src/lib/issues.ts).
+			customPlacement: z.boolean().default(false),
 			// Populates <meta name="keywords">; omitted entirely when not set.
 			keywords: z.array(z.string()).optional(),
 		}),

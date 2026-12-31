@@ -50,6 +50,7 @@ The article's `<slug>` becomes its URL segment, so keep it URL-safe (lowercase, 
 | `featuredImageAlt` | Alt text for `featuredImage`. | No |
 | `featuredImageCaption` | Caption/credit shown under `featuredImage` on the article page. | No |
 | `skipFeaturedImage` | `true` hides `featuredImage` on the article page itself (it still shows on cards and in social previews). Use this when the article body already opens with that same image, so it doesn't show twice. Default `false`. | No |
+| `customPlacement` | `true` means the article has its own page file, so the default article page isn't built for it. See [Articles with a custom design](#articles-with-a-custom-design). Default `false`. | No |
 | `keywords` | `["keyword one", "keyword two"]`. Populates `<meta name="keywords">`. Default empty. | No |
 
 ### Example
@@ -68,6 +69,7 @@ featuredImageCaption: "Photo by Jane Doe"
 issue: "issue-april-2026" # optional
 staffAttribution: false # optional
 skipFeaturedImage: false # optional
+customPlacement: false # optional
 keywords: [] # optional
 ---
 
@@ -94,6 +96,22 @@ Put an article's images in `src/assets/images/<same folder as the article>/<arti
 Astro optimizes these at build time: it converts them to WebP, sets their width and height, and lazy-loads them (except the featured image). A wrong path fails the build. An external URL works too, as a plain string, but isn't optimized.
 
 Run these through the [image optimization pipeline](#optimizing-images) before committing them. Source photos straight off a camera or phone are typically 10-25MB, which is a lot to ship over the wire for something that renders at a few hundred pixels wide.
+
+### Articles with a custom design
+
+Most articles use the default page (`src/components/ArticlePage.astro`). One that needs its own layout sets `customPlacement: true` in its frontmatter and gets its own page file. "Who will watch the watchmen?" (`flock`, in Issue III) is the example to copy. Its files are in folders named after its issue and slug, the same way as its images:
+
+| What | Where |
+|---|---|
+| Article text | `src/content/issue-december-2026/flock.mdx` |
+| Page | `src/pages/issues/december-2026/flock.astro` (no `issue-`, since this path is the URL) |
+| Components | `src/components/visuals/issue-december-2026/flock/` |
+| Images | `src/assets/images/issue-december-2026/flock/` |
+| Styles and script | `src/styles/flock.css`, `src/scripts/flock.ts` |
+
+- **`src/components/visuals/` is only for visuals made for one article.** Components that any article can use, like `<ArticleImage>`, go directly in `src/components/`.
+- **The page has to be at the article's usual URL**, or the build fails, since every link to the article would be dead. It loads the article by its path, so if the article moves, update the page too. The CMS doesn't let these articles move.
+- **The page picks its layout.** `PageLayout` is the site's standard page, with the top bar, footer and print sale promotions. `BlankLayout`, which it's built on, only has the `<head>` (metadata, SEO, analytics) and global styles, for a page that brings its own navigation and `<main>`.
 
 ## Optimizing images
 
@@ -214,7 +232,7 @@ Cartoons are ordered by `date`; the newest one is what `/sections/editorial-cart
 
 ## Other configurations
 
-- **Site-wide SEO defaults** (site name, default description/social image, JSON-LD) live in `src/components/SEO.astro`. Per-page overrides are passed as props from `PageLayout.astro`.
+- **Site-wide SEO defaults** (site name, default description/social image, JSON-LD) live in `src/components/SEO.astro`. Per-page overrides are passed as props to `PageLayout` or `BlankLayout`.
 - **`robots.txt`** (`src/pages/robots.txt.ts`) and the sitemap (via the `@astrojs/sitemap` integration in `astro.config.mjs`) are generated at build time from `site`/`base`, not static files — don't add a `public/robots.txt`.
 - **Redirects** from old URLs (the old stacks.github.io pages, renamed articles, Issue III's November 2026 URLs) are in `public/_redirects`, one `<old path> <new path> 301` per line (302 if it's temporary), also editable in the CMS. Cloudflare applies them before serving any page, and `*` with `:splat` redirects a whole folder; keep those at the end of the file. When you rename or move a published page, add a line so old links keep working. The CMS does this for you when you move an article, issue or cartoon there.
 - **RSS feed** (`src/pages/rss.xml.ts`, served at `/rss.xml`) lists every article, newest first, and is rebuilt on every deploy, so a new article shows up in it automatically. Each item's summary is the article's `excerpt` (or `subheadline`), its image the `featuredImage`, and its authors and section come from the frontmatter. Each item is dated midnight Pacific time on its `publishDate`. Cartoons aren't in it.

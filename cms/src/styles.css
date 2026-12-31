@@ -706,6 +706,16 @@ a.list-row:hover .list-row-title {
   accent-color: var(--primary);
 }
 
+.checkbox:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* So that hovering over the box itself shows the label's tooltip too. */
+.checkbox input:disabled {
+  pointer-events: none;
+}
+
 .row {
   display: flex;
   gap: 12px;
@@ -901,6 +911,11 @@ a.list-row:hover .list-row-title {
   border-left-color: var(--warning);
   background: var(--warning-bg);
   color: #6b4206;
+}
+
+.alert-list {
+  margin: 6px 0 0;
+  padding-left: 18px;
 }
 
 .alert-success {

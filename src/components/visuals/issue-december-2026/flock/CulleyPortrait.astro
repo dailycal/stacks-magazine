@@ -1,7 +1,7 @@
 ---
 import { getImage, Image } from "astro:assets";
-import wide from "../../assets/images/issue-december-2026/flock/culley-wide.jpeg";
-import portrait from "../../assets/images/issue-december-2026/flock/culley-portrait.jpeg";
+import wide from "../../../../assets/images/issue-december-2026/flock/culley-wide.jpeg";
+import portrait from "../../../../assets/images/issue-december-2026/flock/culley-portrait.jpeg";
 
 const narrow = await getImage({ src: portrait, widths: [640, 960, 1280], format: "webp", quality: 86 });
 ---

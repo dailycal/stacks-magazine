@@ -25,6 +25,9 @@ export interface ArticleFrontmatter {
   featuredImageAlt?: string;
   featuredImageCaption?: string;
   skipFeaturedImage?: boolean;
+  // The article has its own page file in the site's code, which loads it by
+  // its path, instead of the default article page. The editor warns about it.
+  customPlacement?: boolean;
   keywords?: string[];
   // Any other keys found in the file, kept as-is so nothing is lost on save.
   extra?: Record<string, unknown>;

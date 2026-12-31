@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { MONTHS, formatIssueDate, issueDate, parseIssueDate, type Month } from "../repo/paths";
 import type { PrintSale } from "../repo/types";
-import { ValidationError, articlesInIssue, deleteIssue, issueCoverPath, readIssues, saveIssue } from "../lib/content";
+import { ValidationError, articlesInIssue, customPlacementArticles, deleteIssue, issueCoverPath, readIssues, saveIssue } from "../lib/content";
 import type { Workspace } from "../lib/workspace";
 import { useUnsavedGuard, useWorkspace } from "../lib/hooks";
 import { isoToPacificInput, pacificInputToIso } from "../lib/time";
@@ -98,6 +98,8 @@ function IssueForm({ originalDate }: { originalDate: string | null }) {
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => setForm((f) => ({ ...f, [key]: value }));
   const setSale = (change: Partial<SaleForm>) => setForm((f) => ({ ...f, sale: f.sale && { ...f.sale, ...change } }));
   const date = issueDate(form.month, form.year);
+  const customArticles = originalDate ? customPlacementArticles(ws, originalDate) : [];
+  const dateLocked = customArticles.length > 0;
   const articleCount = originalDate ? articlesInIssue(ws, originalDate).length : 0;
 
   const save = async () => {
@@ -153,6 +155,19 @@ function IssueForm({ originalDate }: { originalDate: string | null }) {
         </h1>
       </div>
       {error && <div className="alert">{error}</div>}
+      {dateLocked && (
+        <div className="alert alert-warning">
+          This issue's date can't be changed, because it has {customArticles.length === 1 ? "an article" : "articles"}{" "}
+          rendered outside of the default templates (custom placement):
+          <ul className="alert-list">
+            {customArticles.map(({ path, slug, title }) => (
+              <li key={path}>
+                <span className="mono">{slug}</span> – <Link to={`/articles/edit?path=${encodeURIComponent(path)}`}>{title}</Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="editor-layout">
         <div>
@@ -163,7 +178,7 @@ function IssueForm({ originalDate }: { originalDate: string | null }) {
             </Field>
             <Field label="Issue date">
               <div className="row">
-                <select className="select" value={form.month} onChange={(e) => set("month", e.target.value as Month)}>
+                <select className="select" value={form.month} disabled={dateLocked} onChange={(e) => set("month", e.target.value as Month)}>
                   {MONTHS.map((month) => (
                     <option key={month} value={month}>
                       {month[0].toUpperCase() + month.slice(1)}
@@ -176,6 +191,7 @@ function IssueForm({ originalDate }: { originalDate: string | null }) {
                   min={2000}
                   max={2100}
                   value={form.year}
+                  disabled={dateLocked}
                   onChange={(e) => set("year", e.target.value)}
                 />
               </div>

@@ -182,6 +182,7 @@ The core idea is in `src/lib/workspace.ts`. The browser holds a snapshot of the 
     - **Separator** (`<HorizontalSeparator>`).
 
     Anything else in an article's MDX shows as a gray **MDX** block, kept exactly as written and editable as source.
+  - **Custom placement:** an article with `customPlacement: true` has its own page in the site's code, which finds it by its path. The editor warns that the preview won't match, and doesn't let its slug, issue or publish date change, or let it be deleted. Its issue's date can't change either, and the issue's page lists the articles that lock it. `customPlacement` is shown as a checkbox that can't be changed here, since the build fails if the page file is missing.
   - **Code Editor:** the article's full `.mdx` file, frontmatter included. Edits here are parsed back when switching tabs, and an MDX syntax error is reported instead of being saved.
 
   Choosing **No issue** files the article under `no-issue/` with its date at the start of the file name, as the site requires. Changing the issue, slug or (for no-issue articles) the date moves the article and its image folder.
